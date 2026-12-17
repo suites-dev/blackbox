@@ -63,7 +63,7 @@
       "tmp": "0.2.7",
       "undici": "6.29.1",
       "uuid": "11.1.1",
-      "vite": "7.3.7"
+      "vite": "7.3.8"
     },
     "patchedDependencies": {
       "http-cache-semantics@4.2.0": "patches/http-cache-semantics@4.2.0.patch",
@@ -98,7 +98,7 @@
     "prettier": "catalog:",
     "typescript": "catalog:",
     "typescript-eslint": "catalog:",
-    "vite": "7.3.7",
+    "vite": "7.3.8",
     "vitest": "catalog:"
   },
   "lint-staged": {
