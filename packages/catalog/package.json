@@ -72,7 +72,7 @@
     }
   },
   "dependencies": {
-    "@oclif/core": "^5.1.0",
+    "@oclif/core": "^5.1.12",
     "@suites/blackbox-cli-contract": "workspace:*",
     "@suites/blackbox-skills": "workspace:*",
     "@suites/blackbox-telemetry": "workspace:*",

@@ -79,9 +79,7 @@ export class RunningSandbox implements SandboxHandle {
     return container;
   }
 
-  inspectResources(input: SandboxResourceInspectionInput): SandboxResourceInspectionResult {
-    const kind: 'owned-compose-resources' = input.kind;
-    void kind;
+  inspectResources(_input: SandboxResourceInspectionInput): SandboxResourceInspectionResult {
     return this.options.resources;
   }
 
