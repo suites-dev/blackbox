@@ -1,3 +1,5 @@
+import assert from 'node:assert/strict';
+
 import { createBlackboxSystemTest } from '../../fixtures.js';
 import type {
   BlackboxNativeTestArgs,
@@ -14,7 +16,7 @@ type SandboxSuite = BlackboxSandboxSuite<BlackboxNativeTestArgs, BlackboxNativeW
 function declareLeaf(system: SystemScope, title: string): void {
   system.sandbox('guard bypass probe', (suite) => {
     suite.test(title, ({ sandbox }) => {
-      void sandbox.executionId;
+      assert.ok(sandbox.executionId);
     });
   });
 }
@@ -61,7 +63,7 @@ function asyncSandbox(): void {
     // The public callback result is intentionally broad; runtime validation rejects promises.
     system.sandbox('async', async (suite) => {
       suite.test('async sandbox guard bypass probe', ({ sandbox }) => {
-        void sandbox.executionId;
+        assert.ok(sandbox.executionId);
       });
       await Promise.resolve();
     });
@@ -98,7 +100,7 @@ function invalidEnvironment(): void {
       { environment: { PORT: 3000 } },
       (suite: SandboxSuite) => {
         suite.test('invalid environment guard bypass probe', ({ sandbox }) => {
-          void sandbox.executionId;
+          assert.ok(sandbox.executionId);
         });
       },
     ]);

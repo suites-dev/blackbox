@@ -232,7 +232,7 @@ export function verifyPublicSystemTestTypes(): void {
   publicTest.system('type-example', (system) => {
     system.sandbox('type-example', { environment: { MODE: 'typed' } }, (suite) => {
       suite.test('public type example', ({ sandbox }) => {
-        void sandbox.entrypoint.url;
+        playwrightExpect(sandbox.entrypoint.url).toBeDefined();
       });
       // @ts-expect-error Sandbox groups intentionally expose per-attempt hooks only.
       suite.beforeAll(() => undefined);
@@ -240,6 +240,6 @@ export function verifyPublicSystemTestTypes(): void {
   });
   // @ts-expect-error Attempt-scoped Blackbox fixtures are excluded from root suite hooks.
   publicTest.beforeAll(({ sandbox }) => {
-    void sandbox;
+    playwrightExpect(sandbox).toBeDefined();
   });
 }

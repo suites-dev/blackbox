@@ -1,3 +1,5 @@
+import assert from 'node:assert/strict';
+
 import { createBlackboxSystemTest } from '../../fixtures.js';
 import type { BlackboxTestFixtures } from '../../types.js';
 import { systemSandboxRuntime } from './runtime.fixture.js';
@@ -24,14 +26,14 @@ function declareTest(target: typeof test, id: string): void {
 function directBeforeAll(): void {
   // @ts-expect-error Direct hook misuse intentionally requests an excluded Blackbox fixture.
   test.beforeAll(({ sandbox }: BlackboxTestFixtures) => {
-    void sandbox;
+    assert.ok(sandbox);
   });
   declareTest(test, 'direct-before-all');
 }
 
 function transitiveBeforeAll(): void {
   extended.beforeAll(({ sandboxDependent }) => {
-    void sandboxDependent;
+    assert.ok(sandboxDependent);
   });
   declareTest(extended, 'transitive-before-all');
 }
@@ -39,14 +41,14 @@ function transitiveBeforeAll(): void {
 function directAfterAll(): void {
   // @ts-expect-error Direct hook misuse intentionally requests an excluded Blackbox fixture.
   test.afterAll(({ sandbox }: BlackboxTestFixtures) => {
-    void sandbox;
+    assert.ok(sandbox);
   });
   declareTest(test, 'direct-after-all');
 }
 
 function transitiveAfterAll(): void {
   extended.afterAll(({ sandboxDependent }) => {
-    void sandboxDependent;
+    assert.ok(sandboxDependent);
   });
   declareTest(extended, 'transitive-after-all');
 }
