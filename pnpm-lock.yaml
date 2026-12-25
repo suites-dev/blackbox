@@ -42,9 +42,6 @@ catalogs:
     prettier:
       specifier: ^3.9.9
       version: 3.9.9
-    rimraf:
-      specifier: ^6.0.1
-      version: 6.1.3
     typescript:
       specifier: ~5.7.3
       version: 5.7.3
@@ -238,7 +235,7 @@ importers:
         version: 26.6.3
       rimraf:
         specifier: 'catalog:'
-        version: 6.1.3
+        version: 6.1.6
       typescript:
         specifier: 'catalog:'
         version: 5.7.3
@@ -290,7 +287,7 @@ importers:
         version: 26.6.3
       rimraf:
         specifier: 'catalog:'
-        version: 6.1.3
+        version: 6.1.6
       typescript:
         specifier: 'catalog:'
         version: 5.7.3
@@ -324,7 +321,7 @@ importers:
         version: 26.6.3
       rimraf:
         specifier: 'catalog:'
-        version: 6.1.3
+        version: 6.1.6
       typescript:
         specifier: 'catalog:'
         version: 5.7.3
@@ -352,7 +349,7 @@ importers:
         version: 26.6.3
       rimraf:
         specifier: 'catalog:'
-        version: 6.1.3
+        version: 6.1.6
       typescript:
         specifier: 'catalog:'
         version: 5.7.3
@@ -364,7 +361,7 @@ importers:
         version: 26.6.3
       rimraf:
         specifier: 'catalog:'
-        version: 6.1.3
+        version: 6.1.6
       typescript:
         specifier: 'catalog:'
         version: 5.7.3
@@ -380,7 +377,7 @@ importers:
         version: 26.6.3
       rimraf:
         specifier: 'catalog:'
-        version: 6.1.3
+        version: 6.1.6
       typescript:
         specifier: 'catalog:'
         version: 5.7.3
@@ -408,7 +405,7 @@ importers:
         version: 26.6.3
       rimraf:
         specifier: 'catalog:'
-        version: 6.1.3
+        version: 6.1.6
       typescript:
         specifier: 'catalog:'
         version: 5.7.3
@@ -426,7 +423,7 @@ importers:
         version: 8.20.0
       rimraf:
         specifier: 'catalog:'
-        version: 6.1.3
+        version: 6.1.6
       typescript:
         specifier: 'catalog:'
         version: 5.7.3
@@ -460,7 +457,7 @@ importers:
         version: 26.6.3
       rimraf:
         specifier: 'catalog:'
-        version: 6.1.3
+        version: 6.1.6
       typescript:
         specifier: 'catalog:'
         version: 5.7.3
@@ -475,7 +472,7 @@ importers:
         version: 26.6.3
       rimraf:
         specifier: 'catalog:'
-        version: 6.1.3
+        version: 6.1.6
       typescript:
         specifier: 'catalog:'
         version: 5.7.3
@@ -500,7 +497,7 @@ importers:
         version: 26.6.3
       rimraf:
         specifier: 'catalog:'
-        version: 6.1.3
+        version: 6.1.6
       typescript:
         specifier: 'catalog:'
         version: 5.7.3
@@ -515,7 +512,7 @@ importers:
         version: 26.6.3
       rimraf:
         specifier: 'catalog:'
-        version: 6.1.3
+        version: 6.1.6
       typescript:
         specifier: 'catalog:'
         version: 5.7.3
@@ -558,7 +555,7 @@ importers:
         version: 26.6.3
       rimraf:
         specifier: 'catalog:'
-        version: 6.1.3
+        version: 6.1.6
       typescript:
         specifier: 'catalog:'
         version: 5.7.3
@@ -573,7 +570,7 @@ importers:
         version: 26.6.3
       rimraf:
         specifier: 'catalog:'
-        version: 6.1.3
+        version: 6.1.6
       typescript:
         specifier: 'catalog:'
         version: 5.7.3
@@ -598,7 +595,7 @@ importers:
         version: 26.6.3
       rimraf:
         specifier: 'catalog:'
-        version: 6.1.3
+        version: 6.1.6
       typescript:
         specifier: 'catalog:'
         version: 5.7.3
@@ -620,7 +617,7 @@ importers:
         version: 26.6.3
       rimraf:
         specifier: 'catalog:'
-        version: 6.1.3
+        version: 6.1.6
       typescript:
         specifier: 'catalog:'
         version: 5.7.3
@@ -638,7 +635,7 @@ importers:
         version: 8.20.0
       rimraf:
         specifier: 'catalog:'
-        version: 6.1.3
+        version: 6.1.6
       typescript:
         specifier: 'catalog:'
         version: 5.7.3
@@ -3222,6 +3219,10 @@ packages:
     resolution: {integrity: sha512-4pfM1Ff0x50o0tQwb5ucw/RzNyD0/YJME6IVcStalZuMWxdt3sR3huStTtxz4PUmvZfRguvDejasvQ2kifR11g==}
     engines: {node: 20 || >=22}
 
+  lru-cache@11.6.6:
+    resolution: {integrity: sha512-Heyr7jU6mBSH7OHibrSrq9YqnGbWmIoYpJgGwhht+5bKBRHK1yPNf/OFk+1MnWTewID1IoALBqctcte5zvu/Kw==}
+    engines: {node: 20 || >=22}
+
   magic-string@1.4.2:
     resolution: {integrity: sha512-vG+rjFRj1PqdIBozIxAGMjPlOhaVe+GXpbttY/iSK7rGcJRMlwNJO7dcUwmUqkymsFLJiNGI06t4D7Fr7yRC9g==}
 
@@ -3620,8 +3621,8 @@ packages:
   path-parse@1.0.7:
     resolution: {integrity: sha512-LDJzPVEEEPR+y48z93A0Ed0yXb8pAByGWo/k5YYdYgpY2/2EsOsksJrq7lOHxryrVOn1ejG6oAp8ahvOIQD8sw==}
 
-  path-scurry@3.0.0:
-    resolution: {integrity: sha512-1pTbQqH1wIwMi/eleQ5leFTTCkzFsPcgXNjwOA8YGGW/W4/kHT3dssE7Z6NH+zuqNLOzOB0uaD61yl7cAcVhgg==}
+  path-scurry@3.0.3:
+    resolution: {integrity: sha512-Ie3c3F+7WJOUCr0r8V8uEunY5Sj4PGFDoBZvFw7JmHJs/+H5GZK+GsIM8tHMcZy7c27Zj+U1NOcVzqlC7tBJpg==}
     engines: {node: 18 || 20 || >=22}
 
   pg-cloudflare@1.4.1:
@@ -3902,8 +3903,8 @@ packages:
     resolution: {integrity: sha512-9LkiTwjUh6rT555DtE9rTX+BKByPfrMzEAtnlEtdEwr3Nkffwiihqe2bWADg+OQRjt9gl6ICdmB/ZFDCGAtSow==}
     engines: {node: '>= 4'}
 
-  rimraf@6.1.3:
-    resolution: {integrity: sha512-LKg+Cr2ZF61fkcaK1UdkH2yEBBKnYjTyWzTJT6KNPcSPaiT7HSdhtMXQuN5wkTX0Xu72KQ1l8S42rlmexS2hSA==}
+  rimraf@6.1.6:
+    resolution: {integrity: sha512-pM3zwgzD1R0teSBwc/fPtyCmfdrU/xz6eS/3zK0obbTmDV1Pg50ep2qnSiXO4On71AMBgsSSrnET5U12OtYdlw==}
     engines: {node: 20 || >=22}
     hasBin: true
 
@@ -5060,7 +5061,7 @@ snapshots:
       agent-base: 7.1.4
       http-proxy-agent: 7.0.2
       https-proxy-agent: 7.0.6
-      lru-cache: 11.5.2
+      lru-cache: 11.6.6
       socks-proxy-agent: 8.0.5
     transitivePeerDependencies:
       - supports-color
@@ -6704,7 +6705,7 @@ snapshots:
     dependencies:
       minimatch: 11.0.1
       minipass: 7.1.3
-      path-scurry: 3.0.0
+      path-scurry: 3.0.3
 
   global-directory@4.0.1:
     dependencies:
@@ -6749,7 +6750,7 @@ snapshots:
 
   hosted-git-info@9.0.3:
     dependencies:
-      lru-cache: 11.5.2
+      lru-cache: 11.6.6
 
   http-cache-semantics@4.2.0(patch_hash=dce6abgyqlqehjvesc45gjiwfy): {}
 
@@ -7109,6 +7110,8 @@ snapshots:
   long@5.3.2: {}
 
   lru-cache@11.5.2: {}
+
+  lru-cache@11.6.6: {}
 
   magic-string@1.4.2:
     dependencies:
@@ -7761,9 +7764,9 @@ snapshots:
 
   path-parse@1.0.7: {}
 
-  path-scurry@3.0.0:
+  path-scurry@3.0.3:
     dependencies:
-      lru-cache: 11.5.2
+      lru-cache: 11.6.6
       minipass: 7.1.3
 
   pg-cloudflare@1.4.1:
@@ -8027,7 +8030,7 @@ snapshots:
 
   retry@0.12.0: {}
 
-  rimraf@6.1.3:
+  rimraf@6.1.6:
     dependencies:
       glob: 14.0.2
       package-json-from-dist: 1.0.1
