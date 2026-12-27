@@ -3,16 +3,13 @@ import { createHash } from 'node:crypto';
 import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { consumer } from '../../test-fixtures/consumer.js';
 import { expect, test, type TestContext } from 'vitest';
 
-const cli = fileURLToPath(
-  new URL('../bin/run.js', import.meta.resolve('@suites/blackbox-cli/run')),
-);
 const filename = 'inventory.json';
 const canary = 'private-canary-do-not-print';
 
-function run(cwd: string, ...args: string[]) {
+function run(cli: string, cwd: string, ...args: string[]) {
   const result = spawnSync(process.execPath, [cli, ...args], {
     cwd,
     encoding: 'utf8',
@@ -23,11 +20,12 @@ function run(cwd: string, ...args: string[]) {
   return result;
 }
 
-async function project({ onTestFinished }: TestContext) {
+async function project(context: TestContext) {
+  const cli = await consumer(context);
   const directory = await mkdtemp(join(tmpdir(), 'bb-inventory-'));
-  onTestFinished(async () => rm(directory, { recursive: true, force: true }));
-  const invoke = (...args: string[]) => run(directory, 'discovery', 'validate', ...args);
-  return { directory, invoke };
+  context.onTestFinished(async () => rm(directory, { recursive: true, force: true }));
+  const invoke = (...args: string[]) => run(cli, directory, 'discovery', 'validate', ...args);
+  return { directory, invoke, cli };
 }
 
 function catalog(service: string) {
@@ -98,8 +96,17 @@ function reviewedInventory() {
 }
 
 test('installed discovery example exposes unresolved prerequisites without pretending to run', async (context) => {
-  const { directory, invoke } = await project(context);
-  const installed = run(directory, 'skills', 'install', 'discovery', '--codex', '--yes', '--json');
+  const { directory, invoke, cli } = await project(context);
+  const installed = run(
+    cli,
+    directory,
+    'skills',
+    'install',
+    'discovery',
+    '--codex',
+    '--yes',
+    '--json',
+  );
   expect(installed.status).toBe(0);
   const root = '.agents/skills/discovery';
   const instructions = await readFile(join(directory, root, 'SKILL.md'), 'utf8');
