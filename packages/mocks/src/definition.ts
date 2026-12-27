@@ -49,6 +49,20 @@ function isScalar(value: unknown): boolean {
 function safeKey(key: PropertyKey): asserts key is string {
   check(typeof key === 'string' && !['__proto__', 'constructor', 'prototype'].includes(key));
 }
+function checkArrayIndex(key: string, length: number): void {
+  const index = Number(key);
+  check(String(index) === key && Number.isInteger(index) && index >= 0 && index < length);
+}
+
+function checkPrototype(value: object): void {
+  const prototype: unknown = Object.getPrototypeOf(value);
+  check(
+    Array.isArray(value)
+      ? prototype === Array.prototype && value.length <= 1024
+      : prototype === Object.prototype || prototype === null,
+  );
+}
+
 function plain(value: unknown, depth: number, budget: { bytes: number; nodes: number }): void {
   budget.nodes -= 1;
   check(depth <= 10 && budget.nodes >= 0);
@@ -58,13 +72,15 @@ function plain(value: unknown, depth: number, budget: { bytes: number; nodes: nu
   } else if (value !== null && typeof value === 'object') {
     check(!types.isProxy(value));
     const array = Array.isArray(value);
-    const prototype: unknown = Object.getPrototypeOf(value);
-    check(array ? value.length <= 1024 : prototype === Object.prototype || prototype === null);
+    checkPrototype(value);
     for (const key of Reflect.ownKeys(value)) {
       if (array && key === 'length') {
         continue;
       }
       safeKey(key);
+      if (array) {
+        checkArrayIndex(key, value.length);
+      }
       budget.bytes -= Buffer.byteLength(key);
       const field = Object.getOwnPropertyDescriptor(value, key);
       check(budget.bytes >= 0 && field !== undefined && field.enumerable && 'value' in field);
@@ -87,7 +103,10 @@ function verifyMatch(match: unknown): void {
   check(Object.keys(match).length === 2 && 'value' in match);
   if (match.kind === 'form') {
     record(match.value);
-    check(Object.values(match.value).every((value) => typeof value === 'string'));
+    check(
+      Object.keys(match.value).length > 0 &&
+        Object.values(match.value).every((value) => typeof value === 'string'),
+    );
   } else {
     check(match.kind === 'json');
   }
@@ -126,6 +145,7 @@ export function validateMock(value: unknown): MockDefinition {
     typeof value.method === 'string' &&
       ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].includes(value.method),
   );
+  check(value.method !== 'GET' || value.path !== '/health');
   verifyMatch(value.match);
   verifyResponse(value.response);
   const encoded = JSON.stringify(value);

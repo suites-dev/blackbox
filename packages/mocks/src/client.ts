@@ -43,14 +43,23 @@ function journal(raw: unknown): MockJournal {
       literalPath(path);
     }
     check(typeof status === 'number' && Number.isInteger(status) && status >= 200 && status < 600);
-    check(typeof matched === 'boolean');
+    check(
+      typeof matched === 'boolean' &&
+        (matched ? path !== '[unmatched]' : path === '[unmatched]' && status === 503),
+    );
     return { sequence, method, path, status, matched };
   });
   return { total, omitted, calls: receipts };
 }
 
 async function readControl(response: Response): Promise<unknown> {
-  check(response.status === 200 && response.body !== null);
+  if (response.status !== 200) {
+    if (response.body !== null) {
+      await response.body.cancel();
+    }
+    throw new Error('HTTP mock control failed');
+  }
+  check(response.body !== null);
   const reader = response.body.getReader();
   const chunks: Uint8Array[] = [];
   let length = 0;
@@ -75,7 +84,7 @@ function client(name: string, endpoint: MockEndpoint, owner: AbortSignal) {
   const signal = 'signal' in endpoint ? endpoint.signal : undefined;
   check(
     /^http:\/\/127\.0\.0\.1:[1-9][0-9]{0,4}$/u.test(origin) &&
-      Number(new URL(origin).port) <= 65535,
+      Number(origin.slice(origin.lastIndexOf(':') + 1)) <= 65535,
   );
   check(/^[a-f0-9]{32,128}$/iu.test(token));
   async function control(action: 'calls' | 'use' | 'reset', body: unknown): Promise<unknown> {

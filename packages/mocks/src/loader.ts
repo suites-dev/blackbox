@@ -29,6 +29,7 @@ export async function loadMocks(input: {
       process.execPath,
       [
         '--experimental-strip-types',
+        '--max-old-space-size=96',
         '--input-type=module',
         '--eval',
         loader,
