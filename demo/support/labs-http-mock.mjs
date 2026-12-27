@@ -270,6 +270,33 @@ async function missingBinding(blackboxBin) {
   }
 }
 
+async function verifyPaymentBinding(session) {
+  const apps = session.containers.filter(
+    (c) => c.participant === 'public-api' && c.service === 'public-api',
+  );
+  assert.equal(apps.length, 1);
+  const { containerId } = apps[0];
+  assert.match(containerId, /^[0-9a-f]{64}$/u);
+  const { stdout } = await execute('docker', [
+    'ps',
+    '--quiet',
+    '--no-trunc',
+    '--filter',
+    'label=com.docker.compose.project=' + session.composeProject,
+    '--filter',
+    'label=com.docker.compose.service=public-api',
+  ]);
+  assert.equal(stdout.trim(), containerId);
+  // Compare inside the owned container. No environment values leave it.
+  await execute('docker', [
+    'exec',
+    containerId,
+    'sh',
+    '-ec',
+    'test "$PAYMENT_MOCK_URL" = http://bb-mock-payment:8080 && test -z "${BLACKBOX_MOCK_TOKEN+x}"',
+  ]);
+}
+
 async function run() {
   const { blackboxBin } = await verifyCapsuleAssetBoundary();
   async function cli(...args) {
@@ -291,11 +318,16 @@ async function run() {
       JSON.stringify(session),
     );
     await runProofImageCapture();
+    await verifyPaymentBinding(session);
     proof = await exercise(cli, session.sessionId);
   } finally {
     await stopAndVerify(cli, session);
   }
-  await exportReports(cli, session.sessionId, { ...proof, missingBindingRejected: true });
+  await exportReports(cli, session.sessionId, {
+    ...proof,
+    missingBindingRejected: true,
+    paymentEndpointVerified: true,
+  });
 }
 
 try {
