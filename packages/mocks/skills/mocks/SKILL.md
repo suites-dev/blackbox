@@ -58,20 +58,22 @@ application request to the project's checkout contract.
 
 ```bash
 set -euo pipefail
-bb() { pnpm exec blackbox "$@"; }
-started=$(bb capsule up checkout --non-interactive --json)
+started=$(pnpm exec blackbox capsule up checkout --non-interactive --json)
 sid=$(jq -er '.sessionId' <<<"$started")
-trap 'bb capsule down "$sid" --json' EXIT
+stop_checkout_capsule() {
+  pnpm exec blackbox capsule down "$sid" --json
+}
+trap stop_checkout_capsule EXIT
 url=$(jq -er '.entrypoint.url' <<<"$started")
-bb capsule mocks list --session "$sid" --json | jq -e '.dependencies | index("stripe") != null'
-bb capsule mocks use stripe declined --session "$sid" --json
-bb capsule run --session "$sid" --name "Attempt checkout" --json -- \
+pnpm exec blackbox capsule mocks list --session "$sid" --json | jq -e '.dependencies | index("stripe") != null'
+pnpm exec blackbox capsule mocks use stripe declined --session "$sid" --json
+pnpm exec blackbox capsule run --session "$sid" --name "Attempt checkout" --json -- \
   curl --silent --show-error --max-time 15 --json '{"amount":2500}' "$url/checkout"
-bb capsule mocks calls stripe --session "$sid" --json
-bb capsule mocks reset stripe --session "$sid" --json
-bb capsule down "$sid" --json
+pnpm exec blackbox capsule mocks calls stripe --session "$sid" --json
+pnpm exec blackbox capsule mocks reset stripe --session "$sid" --json
+pnpm exec blackbox capsule down "$sid" --json
 trap - EXIT
-bb capsule report "$sid" --json
+pnpm exec blackbox capsule report "$sid" --json
 ```
 
 Verify cleanup is complete. Keep the JSON and HTML listed by `report`.
