@@ -3,6 +3,7 @@ import { relative } from 'node:path';
 
 import type { TestInfo } from '@playwright/test';
 import type { RecordedStimuli } from '../effects/attempt-effects.js';
+import type { MockInteractions } from '../runtime/mocks/attempt.js';
 import type { EffectAssertionReport } from '../effects/runtime.js';
 import type { BlackboxSandbox, BlackboxTelemetry } from '../types.js';
 
@@ -124,7 +125,7 @@ export class AttemptReport implements AttemptProgress {
     return reportText(this.secrets.redact(detail));
   }
 
-  async mockInteractions(snapshot: object): Promise<void> {
+  async mockInteractions(snapshot: MockInteractions): Promise<void> {
     const name = 'blackbox-mock-interactions';
     const observation = {
       schemaVersion: 1,

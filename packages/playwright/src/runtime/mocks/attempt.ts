@@ -1,3 +1,4 @@
+import { hasMocks, type MockSandboxHandle } from '@suites/blackbox-mocks/sandbox';
 import type { MockClient, MockJournal, Mocks } from '@suites/blackbox-mocks';
 
 /** Catalog names are resolved at runtime. Only Sandbox owns the lifetime of the clients. */
@@ -86,10 +87,11 @@ export function attemptMocks(mocks: Mocks) {
   const names = Object.keys(mocks).filter((name) => name !== 'use' && name !== 'dispose');
   const clients = names.map((name) => ({ name, ...trackedClient(mocks[name]) }));
   const exposed = Object.fromEntries(clients.map(({ name, exposed }) => [name, exposed]));
+  const fixture: BlackboxMocks = Object.freeze(
+    Object.assign(exposed, { use: mocks.use.bind(mocks) }),
+  );
   return {
-    fixture: Object.freeze(
-      Object.assign(exposed, { use: mocks.use.bind(mocks) }),
-    ) satisfies BlackboxMocks,
+    fixture,
     async capture() {
       const dependencies = await Promise.all(
         clients.slice(0, maxDependencies).map((client) => client.capture(client.name)),
@@ -97,4 +99,12 @@ export function attemptMocks(mocks: Mocks) {
       return { dependencies, omittedDependencies: names.length - dependencies.length };
     },
   };
+}
+
+export type MockInteractions = Awaited<ReturnType<ReturnType<typeof attemptMocks>['capture']>>;
+
+export type AttemptMockFixtures = Partial<Readonly<Record<'mocks', ReturnType<typeof attemptMocks>>>>;
+
+export function mockFixtures(sandbox: MockSandboxHandle): AttemptMockFixtures {
+  return hasMocks(sandbox) ? { mocks: attemptMocks(sandbox.mocks) } : {};
 }

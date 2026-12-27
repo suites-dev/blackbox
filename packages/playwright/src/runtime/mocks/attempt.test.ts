@@ -1,7 +1,7 @@
 import { createMocks, type MockJournal, type Mocks } from '@suites/blackbox-mocks';
 import { afterEach, expect, it, vi } from 'vitest';
 
-import { attemptMocks } from './mocks.js';
+import { attemptMocks } from './attempt.js';
 
 function attempts(read: () => Promise<MockJournal>, count = 1) {
   // Exercise the real client surface, replacing only journal reads and resets.
@@ -22,7 +22,7 @@ function sample() {
     sequence: index + 3,
     method: 'POST',
     path: '/v1/payments',
-    matched: false,
+    matched: true,
     status: 422,
     body: 'private',
     headers: { authorization: 'private' },
@@ -53,7 +53,7 @@ it('keeps bounded copies across resets and exposes every omitted call and depend
         sequence: 66,
         method: 'POST',
         path: '/v1/payments',
-        matched: false,
+        matched: true,
         status: 422,
       });
     }

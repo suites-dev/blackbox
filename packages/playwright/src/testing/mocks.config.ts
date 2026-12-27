@@ -2,7 +2,7 @@ import { defineConfig } from '../config.js';
 
 export default defineConfig({
   blackboxConfigFile: './blackbox.config.yaml',
-  testDir: new URL('./system-sandbox', import.meta.url).pathname,
+  testDir: new URL('./mocks', import.meta.url).pathname,
   testMatch: 'mocks.spec.ts',
   retries: 1,
   workers: 1,
