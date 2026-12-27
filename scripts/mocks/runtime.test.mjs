@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { randomBytes, randomUUID } from 'node:crypto';
+import { once } from 'node:events';
+import { request } from 'node:http';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -159,6 +161,32 @@ test('installed project skill, shared definition and two independent Docker peer
       503,
     );
     assert.equal((await b.mocks.payment.calls()).total, 1);
+    // Hold the body open until the server has accepted the request and reset
+    // has handed out the previous journal. Completion belongs to the next one.
+    await payment.post('/slow').reply(202, { ok: true });
+    const upload = request(a.data + '/slow', {
+      method: 'POST',
+      headers: { expect: '100-continue', 'content-length': '2' },
+      signal: AbortSignal.timeout(10_000),
+    });
+    try {
+      await once(upload, 'continue');
+      upload.write('{');
+      const previous = await payment.reset();
+      assert.equal(previous.total, 1);
+      const response = once(upload, 'response');
+      upload.end('}');
+      const [result] = await response;
+      result.resume();
+      assert.equal(result.statusCode, 202);
+      assert.deepEqual(await payment.calls(), {
+        total: 1,
+        omitted: 0,
+        calls: [{ sequence: 1, method: 'POST', path: '/slow', status: 202, matched: true }],
+      });
+    } finally {
+      upload.destroy();
+    }
     a.mocks.dispose();
     await assert.rejects(payment.calls(), /unavailable/u);
     b.mocks.dispose();

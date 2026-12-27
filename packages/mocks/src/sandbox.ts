@@ -1,13 +1,13 @@
 import { execFile } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { rm, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { rm } from 'node:fs/promises';
 import { promisify } from 'node:util';
 
 import type { SandboxHandle, SandboxStartInput, startSandbox } from '@suites/blackbox-sandbox';
 
 import { createMocks, type Mocks } from './client.js';
 import { mockOverride, type MockBinding } from './sandbox/compose.js';
+import { writeOverlay } from './sandbox/overlay.js';
 
 const run = promisify(execFile);
 export type MockSandboxHandle =
@@ -63,20 +63,18 @@ export async function startMockSandbox(
     token: randomBytes(32).toString('hex'),
   }));
   const overlay = await mockOverride(input, peers);
-  const file = '.blackbox-mocks-' + randomBytes(12).toString('hex') + '.json';
-  const path = join(input.projectDirectory, file);
-  await writeFile(path, JSON.stringify(overlay), { flag: 'wx', mode: 0o600 });
+  const { file, path } = await writeOverlay(input.projectDirectory, overlay);
   let sandbox: SandboxHandle;
   try {
     sandbox = await start({
       ...request,
       sandbox: {
-      ...input,
-      composeFiles: [...input.composeFiles, file],
-      serviceSelection:{
-        ...input.serviceSelection,
-        preparationServices:peers.map(({service})=>service),
-      },
+        ...input,
+        composeFiles: [...input.composeFiles, file],
+        serviceSelection: {
+          ...input.serviceSelection,
+          preparationServices: peers.map(({ service }) => service),
+        },
       },
     });
   } catch (error) {

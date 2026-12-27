@@ -19,13 +19,16 @@ const mock = mockttp.getLocal({
 const empty = () => ({ total: 0, omitted: 0, calls: [] });
 let journal = empty();
 
-function rule(priority, predicates, response, log, path) {
+function rule(priority, predicates, response, record, path) {
   return {
     priority,
     matchers: predicates,
     steps: [
       new requestSteps.CallbackStep(({ method }) => {
-        if (log) {
+        if (record) {
+          // Assign receipts at response time. A slow upload may have selected
+          // this rule before reset returned its previous journal.
+          const log = journal;
           log.calls.push({
             sequence: ++log.total,
             method: /^[A-Z]{1,12}$/u.test(method) ? method : 'OTHER',
@@ -48,13 +51,13 @@ function rule(priority, predicates, response, log, path) {
   };
 }
 
-function configure(log, definition) {
+function configure(definition) {
   const rules = [
     rule(2, [new matchers.MethodMatcher(Method.GET), new matchers.FlexiblePathMatcher('/health')], {
       status: 200,
       body: { ok: true },
     }),
-    rule(0, [new matchers.WildcardMatcher()], { status: 503, body: { error: 'unmatched' } }, log),
+    rule(0, [new matchers.WildcardMatcher()], { status: 503, body: { error: 'unmatched' } }, true),
   ];
   if (definition) {
     const { method, match, path, response } = definition;
@@ -64,7 +67,7 @@ function configure(log, definition) {
     ];
     if (match.kind === 'json') predicates.push(new matchers.JsonBodyMatcher(match.value));
     if (match.kind === 'form') predicates.push(new matchers.FormDataMatcher(match.value));
-    rules.push(rule(1, predicates, response, log, path));
+    rules.push(rule(1, predicates, response, true, path));
   }
   return mock.setRequestRules(...rules);
 }
@@ -108,18 +111,17 @@ async function control(req, res) {
   if (req.url === '/reset') {
     if (JSON.stringify(value) !== '{}') return send(400, {});
     const previous = journal;
-    const next = empty();
-    await configure(next);
-    journal = next;
+    await configure();
+    journal = empty();
     return send(200, previous);
   }
   const definition = validateMock(value);
   if (definition.dependency !== name) return send(400, {});
-  await configure(journal, definition);
+  await configure(definition);
   return send(200, { configured: true });
 }
 
-await configure(journal);
+await configure();
 await mock.forAnyWebSocket().thenRejectConnection(403);
 await mock.start(8080);
 const admin = createServer({ requestTimeout: 5000, headersTimeout: 5000 }, (req, res) => {

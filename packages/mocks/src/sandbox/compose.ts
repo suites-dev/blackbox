@@ -43,7 +43,11 @@ async function composeServices(input: SandboxInput) {
     const config: unknown = JSON.parse(stdout);
     record(config);
     record(config.services);
-    return config.services;
+    record(config.networks);
+    if (typeof config.name !== 'string') {
+      throw new Error('Missing Compose project name');
+    }
+    return { services: config.services, networks: config.networks, name: config.name };
   } catch {
     // The original Compose document and CLI stderr may contain credentials.
     throw new Error(
@@ -80,13 +84,43 @@ export async function mockOverride(input: SandboxInput, peers: readonly Peer[]) 
   if ((await realpath(context).catch(() => null)) !== context) {
     throw new Error('BLOCKED: run blackbox mocks install in this project before using HTTP mocks.');
   }
-  return composePatch(original, peers, context);
+  return composePatch(original.services, peers, context, original);
+}
+
+interface Topology {
+  readonly name: string;
+  readonly networks: Record<string, unknown>;
+}
+
+// Use the normalized Compose model. Joining just one project-scoped network
+// avoids copying application aliases, static addresses or external membership.
+function peerNetwork(application: unknown, topology: Topology): string {
+  record(application);
+  const networks = application.networks;
+  if (!('network_mode' in application) && typeof networks === 'object' && networks !== null) {
+    for (const key of Object.keys(networks)) {
+      const network = topology.networks[key];
+      if (
+        typeof network === 'object' &&
+        network !== null &&
+        'name' in network &&
+        network.name === topology.name + '_' + key &&
+        !('external' in network && network.external)
+      ) {
+        return key;
+      }
+    }
+  }
+  throw new Error(
+    'BLOCKED: the mock needs a project-scoped Compose network shared with its application.',
+  );
 }
 
 export function composePatch(
   original: Record<string, unknown>,
   peers: readonly Peer[],
   context: string,
+  topology: Topology,
 ) {
   const services: Record<string, object> = {};
   const applications = new Map<
@@ -116,6 +150,7 @@ export function composePatch(
     applications.set(service, app);
     services[peer.service] = {
       build: { context },
+      networks: [peerNetwork(original[service], topology)],
       restart: 'no',
       environment: { BLACKBOX_MOCK_NAME: peer.name, BLACKBOX_MOCK_TOKEN: peer.token },
       ports: ['127.0.0.1::9090'],

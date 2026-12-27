@@ -60,9 +60,15 @@ await mocks.stripe.post('/charges').json({ amount: 10 }).reply(201, { id: 'examp
   5xx status (except 204 and 205) and optional safe headers. Unmatched HTTP
   requests receive 503. No rule forwards traffic.
 - Replacing a rule retains the journal. Reset returns its previous contents,
-  removes the rule and clears the counter. The last 64 receipts include
-  sequence, method, matched rule path or `[unmatched]`, status and match flag.
+  removes the rule and clears the counter. A request that finishes after reset
+  goes into the next journal, even if it matched the previous rule.
+  The last 64 receipts include sequence, method, matched rule path or
+  `[unmatched]`, status and match flag.
   Check `total` and `omitted` before asserting complete history.
+- Each peer joins one of the application's project-scoped Compose networks.
+  An external network, a fixed shared network name or host network mode alone
+  cannot provide the required sandbox isolation. Provide a Compose default or
+  named project-scoped network.
 - Use one container per dependency per sandbox. Set `BLACKBOX_MOCK_NAME` and
   a unique random `BLACKBOX_MOCK_TOKEN` of 32–128 hexadecimal characters.
   Keep data port 8080 inside the sandbox and publish control port 9090 on

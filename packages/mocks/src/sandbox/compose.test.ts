@@ -11,7 +11,9 @@ const peer = {
 
 it('requires the exact application endpoint before Compose can acquire any resource', () => {
   const api = { environment: { PAYMENT_URL: 'https://must-never-appear.invalid' } };
-  expect(() => { requireOverride(peer, { api }); }).not.toThrow();
+  expect(() => {
+    requireOverride(peer, { api });
+  }).not.toThrow();
   for (const services of [
     {},
     { worker: api },
@@ -19,27 +21,32 @@ it('requires the exact application endpoint before Compose can acquire any resou
     { api: { environment: { PAYMENT_URL: null } } },
     { api, [peer.service]: {} },
   ]) {
-    expect(() => { requireOverride(peer, services); }).toThrow(
-      /BLOCKED: mock payment, participant gateway, .*PAYMENT_URL/u,
-    );
-    expect(() => { requireOverride(peer, services); }).not.toThrow(/must-never-appear|a{64}/u);
+    expect(() => {
+      requireOverride(peer, services);
+    }).toThrow(/BLOCKED: mock payment, participant gateway, .*PAYMENT_URL/u);
+    expect(() => {
+      requireOverride(peer, services);
+    }).not.toThrow(/must-never-appear|a{64}/u);
   }
 });
 
 it('never replaces command, proxy or other non-endpoint environment variables', () => {
   for (const environment of ['NODE_OPTIONS', 'PATH', 'HTTP_PROXY', 'DB_PASSWORD']) {
-    expect(() =>
-      { requireOverride(
+    expect(() => {
+      requireOverride(
         { ...peer, binding: { ...peer.binding, environment } },
         { api: { environment: { [environment]: 'fixture' } } },
-      ); },
-    ).toThrow(/BLOCKED/u);
+      );
+    }).toThrow(/BLOCKED/u);
   }
 });
 
 it('rewrites only the selected URL and keeps control and bearer credentials out of the app', () => {
-  const api = { environment: { PAYMENT_URL: 'https://real.invalid' } };
-  const overlay = composePatch({ api }, [peer], '/trusted/runtime');
+  const api = { environment: { PAYMENT_URL: 'https://real.invalid' }, networks: { default: null } };
+  const overlay = composePatch({ api }, [peer], '/trusted/runtime', {
+    name: 'project',
+    networks: { default: { name: 'project_default' } },
+  });
   expect(overlay.services).toMatchObject({
     api: {
       environment: { PAYMENT_URL: 'http://bb-mock-payment:8080' },
@@ -47,10 +54,38 @@ it('rewrites only the selected URL and keeps control and bearer credentials out 
     },
     'bb-mock-payment': {
       ports: ['127.0.0.1::9090'],
+      networks: ['default'],
       environment: { BLACKBOX_MOCK_TOKEN: peer.token, BLACKBOX_MOCK_NAME: 'payment' },
     },
   });
   expect(JSON.stringify(overlay.services.api)).not.toContain(peer.token);
   expect(JSON.stringify(overlay)).not.toContain('real.invalid');
   expect(api.environment.PAYMENT_URL).toBe('https://real.invalid');
+});
+
+it('shares a sandbox network without copying aliases or connecting to external networks', () => {
+  const api = {
+    environment: { PAYMENT_URL: 'example' },
+    networks: { shared: null, backend: { aliases: ['api'] } },
+  };
+  const networks = {
+    shared: { name: 'shared', external: true },
+    backend: { name: 'project_backend' },
+  };
+  const overlay = composePatch({ api }, [peer], '/runtime', { name: 'project', networks });
+  expect(overlay.services[peer.service]).toMatchObject({ networks: ['backend'] });
+  expect(overlay.services.api).not.toHaveProperty('networks');
+  for (const mode of [
+    { network_mode: 'host' },
+    { networks: { shared: null } },
+    { networks: { missing: null } },
+    { networks: {} },
+  ]) {
+    expect(() =>
+      composePatch({ api: { environment: api.environment, ...mode } }, [peer], '/runtime', {
+        name: 'project',
+        networks,
+      }),
+    ).toThrow(/BLOCKED.*network/u);
+  }
 });
