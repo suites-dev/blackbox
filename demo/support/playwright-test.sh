@@ -7,6 +7,11 @@
 
 set -Eeuo pipefail
 
+if (( $# > 1 )) || [[ $# -eq 1 && "$1" != "--mocks-only" ]]; then
+  echo 'usage: playwright-test.sh [--mocks-only]' >&2
+  exit 2
+fi
+
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd -- "$SCRIPT_DIR/../.." && pwd)"
 E2E_ROOT="$REPO_ROOT/e2e"
@@ -107,6 +112,11 @@ mkdir -p "$RUN_RESULT_ROOT"
 mkdir -p "$CONSUMER_ROOT/.blackbox/catalog" "$CONSUMER_ROOT/.blackbox/drivers"
 mkdir -p "$CONSUMER_ROOT/.blackbox/clients"
 mkdir -p "$CONSUMER_ROOT/tests/playwright"
+mkdir -p "$CONSUMER_ROOT/.blackbox/mocks" "$CONSUMER_ROOT/tests/playwright-mocks"
+cp "$E2E_ROOT/.blackbox/mocks/payment.ts" "$CONSUMER_ROOT/.blackbox/mocks/"
+cp "$E2E_ROOT/playwright-mocks.config.ts" "$CONSUMER_ROOT/"
+cp "$E2E_ROOT/tests/playwright-mocks/"*.ts "$CONSUMER_ROOT/tests/playwright-mocks/"
+cp "$SCRIPT_DIR/playwright-mocks-proof.mjs" "$CONSUMER_ROOT/"
 mkdir -p "$CONSUMER_ROOT/tests/playwright-features"
 mkdir -p "$CONSUMER_ROOT/reporters"
 cp "$E2E_ROOT/blackbox.config.yaml" "$CONSUMER_ROOT/blackbox.config.yaml"
@@ -149,6 +159,8 @@ cp "$SCRIPT_DIR/playwright-effects-proof.mjs" "$CONSUMER_ROOT/playwright-effects
 cp "$SCRIPT_DIR/playwright-effects-proof-run.mjs" "$CONSUMER_ROOT/playwright-effects-proof-run.mjs"
 
 cd "$CONSUMER_ROOT"
+"$BLACKBOX_BIN" mocks install --json >"$RUN_RESULT_ROOT/mocks-install.json"
+test -s "$CONSUMER_ROOT/.blackbox/mocks/runtime/Dockerfile"
 NPM_CONFIG_REGISTRY="${BLACKBOX_TEST_REGISTRY:-http://127.0.0.1:4874/}" \
 NPM_CONFIG_CACHE="$ASSET_ROOT/npm-cache" \
   "$BLACKBOX_BIN" inst install --runtime node \
@@ -171,6 +183,27 @@ PLAYWRIGHT_BIN="$CONSUMER_ROOT/node_modules/.bin/playwright"
 if [[ ! -x "$PLAYWRIGHT_BIN" ]]; then
   echo 'playwright-test: registry consumer did not install Playwright' >&2
   exit 1
+fi
+
+run_http_mocks() {
+  # Verify both public mock APIs in fresh sandboxes and check the retained evidence.
+  BLACKBOX_E2E_FIXTURE_TOKEN="$FIXTURE_TOKEN" BLACKBOX_E2E_RESULTS_ROOT="$RUN_RESULT_ROOT" \
+    "$PLAYWRIGHT_BIN" test --config "$CONSUMER_ROOT/playwright-mocks.config.ts" \
+      --list --reporter=line >"$RUN_RESULT_ROOT/mocks-discovery.txt"
+  RECOVERY_RECORDED=0
+  BLACKBOX_E2E_FIXTURE_TOKEN="$FIXTURE_TOKEN" BLACKBOX_E2E_RESULTS_ROOT="$RUN_RESULT_ROOT" \
+    "$PLAYWRIGHT_BIN" test --config "$CONSUMER_ROOT/playwright-mocks.config.ts" \
+    | tee "$RUN_RESULT_ROOT/mocks-execution.txt"
+  recover_sandboxes
+  node "$CONSUMER_ROOT/playwright-mocks-proof.mjs" >"$RUN_RESULT_ROOT/mocks/receipt.json"
+  jq -e '.kind == "playwright-mock-interactions" and (.attempts | length) == 2' \
+    "$RUN_RESULT_ROOT/mocks/receipt.json" >/dev/null
+}
+
+if [[ "${1:-}" == "--mocks-only" ]]; then
+  run_http_mocks
+  echo 'Playwright HTTP mock cases passed'
+  exit 0
 fi
 
 BLACKBOX_E2E_FIXTURE_TOKEN="$FIXTURE_TOKEN" \
@@ -207,7 +240,9 @@ test -s "$RUN_RESULT_ROOT/effects-receipt.json"
 jq -e '.kind == "playwright-effects-proof" and .attempts == 8 and (.sandboxes | length) == 8' \
   "$RUN_RESULT_ROOT/effects-receipt.json" >/dev/null
 
-# Run the retention contract after the native and effects cases.
+run_http_mocks
+
+# Run the retention contract after the native, effects and mock cases.
 # Its runner owns recovery and keeps each invocation under test-results/features.
 BLACKBOX_E2E_FIXTURE_TOKEN="$FIXTURE_TOKEN" \
   node "$CONSUMER_ROOT/playwright-features.mjs"
