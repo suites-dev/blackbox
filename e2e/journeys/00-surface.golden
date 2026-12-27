@@ -1,6 +1,7 @@
 $ blackbox catalog ls
 payment-mock
 payment-mock-dist
+subscription-http-mock
 subscription-system (default)
 $ blackbox capsule up --silent --no-color
 capsule <CAPSULE_1> is up · subscription-system · 8 services · <DUR>

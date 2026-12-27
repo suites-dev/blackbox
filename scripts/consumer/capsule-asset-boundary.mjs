@@ -1,5 +1,5 @@
 import { constants } from 'node:fs';
-import { access, lstat, readFile, realpath, rm } from 'node:fs/promises';
+import { access, lstat, readFile, readlink, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { createRequire } from 'node:module';
@@ -181,6 +181,12 @@ export async function cleanupCapsuleAssets() {
     if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return;
     throw error;
   }
+  const modules = join(projectRoot, '.blackbox', 'mocks', 'node_modules');
+  const target = await readlink(modules).catch((error) => {
+    if (error.code !== 'ENOENT' && error.code !== 'EINVAL') throw error;
+    return null;
+  });
+  if (target === join(state.consumerRoot, 'node_modules')) await rm(modules);
   const parent = await canonical(dirname(state.assetRoot));
   const temporaryRoot = await canonical(tmpdir());
   if (
