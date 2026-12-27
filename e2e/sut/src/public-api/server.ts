@@ -1,4 +1,9 @@
-import { requireExactEnvironment, requiredEnvironment, servicePort } from '../lib/config.js';
+import {
+  paymentOrigin,
+  requireExactEnvironment,
+  requiredEnvironment,
+  servicePort,
+} from '../lib/config.js';
 import { createDatabasePool } from '../lib/database.js';
 import { closeServer, startJsonServer } from '../lib/http.js';
 import { writeError } from '../lib/log.js';
@@ -16,7 +21,7 @@ async function main(): Promise<void> {
   const fixtureToken = requiredEnvironment('FIXTURE_CONTROL_TOKEN');
   requireExactEnvironment('FRAUD_CHECK_URL', 'http://fraud-check:3000');
   requireExactEnvironment('ORDER_SERVICE_URL', 'http://order-service:3000');
-  requireExactEnvironment('PAYMENT_MOCK_URL', 'http://payment-mock:8080');
+  paymentOrigin();
   const port = servicePort();
   const pool = createDatabasePool();
   const database = new DatabaseRepository(pool);
