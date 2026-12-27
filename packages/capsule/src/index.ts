@@ -104,6 +104,7 @@ export type {
   CapsuleStartFailureStage,
 } from './progress/events.js';
 export type { CapsuleRecordedError } from './model/recorded-error.js';
+export type { CapsuleMockHistory, CapsuleMockEvent, CapsuleMockSnapshot } from './model/mock-history.js';
 export type { CapsuleSessionState } from './model/session-state.js';
 export type {
   CapsuleReportActivity,

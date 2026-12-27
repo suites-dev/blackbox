@@ -20,6 +20,7 @@ import type { CapsuleActivityReport } from '../model/execution/activity.js';
 import type { CapsuleExecutionInteraction } from '../model/execution/interaction.js';
 import type { CapsuleExecutionOutcome } from '../model/execution/outcome.js';
 import type { RunningManager } from './runtime.js';
+import { observeMocks } from './mocks/observation.js';
 
 interface HandleExecInput {
   readonly socket: Socket;
@@ -206,9 +207,11 @@ export async function handleExec(input: HandleExecInput): Promise<void> {
     outcome = await executeTarget(context);
   } catch (error) {
     await recordFailedExecution(context, error);
+    await observeMocks(input.manager, input.bootstrap.projectDirectory);
     throw error;
   }
   await recordCompletedExecution(context, outcome);
+  await observeMocks(input.manager, input.bootstrap.projectDirectory);
   await sendResponse(input.socket, {
     kind: 'exec-response',
     requestId: input.request.requestId,

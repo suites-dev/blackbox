@@ -11,6 +11,7 @@ import type {
 import type { CapsuleProgressEmission } from '../progress/store.js';
 import { recordedError } from '../records.js';
 import { runMockRequest } from './mocks/request.js';
+import { sampleMocks } from './mocks/observation.js';
 import { handleExec } from './exec-request.js';
 import { ManagerExecutionCoordinator } from './transport/execution.js';
 import { emitProgress } from './progress.js';
@@ -41,9 +42,10 @@ async function handleStop(input: {
   readonly bootstrap: CapsuleManagerBootstrap;
   readonly manager: RunningManager;
 }): Promise<void> {
+  const mocks = await sampleMocks(input.manager);
   input.manager.record = await persist(
     input.bootstrap.projectDirectory,
-    transition(input.manager.record, 'stopping'),
+    transition(input.manager.record, 'stopping', mocks !== null ? { mocks } : {}),
   );
   await recordStop(input.bootstrap, {
     kind: 'capsule-stop-requested',
