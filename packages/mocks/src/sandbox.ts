@@ -70,7 +70,14 @@ export async function startMockSandbox(
   try {
     sandbox = await start({
       ...request,
-      sandbox: { ...input, composeFiles: [...input.composeFiles, file] },
+      sandbox: {
+      ...input,
+      composeFiles: [...input.composeFiles, file],
+      serviceSelection:{
+        ...input.serviceSelection,
+        preparationServices:peers.map(({service})=>service),
+      },
+      },
     });
   } catch (error) {
     await rm(path, { force: true });

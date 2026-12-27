@@ -38,6 +38,9 @@ export async function validateSandboxInput(input: SandboxInput): Promise<void> {
   validateLocations(input);
   const services = selectedServices(input);
   validateServices(services);
+  if ('preparationServices' in input.serviceSelection) {
+    validateServices([...services,...input.serviceSelection.preparationServices]);
+  }
   validateEndpoints({ endpoints: input.endpoints, services });
   validateEnvironment(input.environment);
   validateTimeouts(input);
