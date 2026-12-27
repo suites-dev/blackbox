@@ -5,7 +5,7 @@ import { promisify } from 'node:util';
 
 import { validateSandboxInput, type SandboxInput } from '@suites/blackbox-sandbox';
 
-import { dependencyName, record } from './definition.js';
+import { dependencyName, record } from '../definition.js';
 
 export interface MockBinding {
   readonly participant: string;

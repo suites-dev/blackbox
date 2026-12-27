@@ -1,5 +1,4 @@
 import type { CatalogEntry, CatalogSandboxInput } from '@suites/blackbox-catalog';
-import { startMockSandbox } from '@suites/blackbox-mocks/sandbox';
 import type { SandboxHandle } from '@suites/blackbox-sandbox';
 
 import { awaitReadiness } from '../execution/commands.js';
@@ -11,7 +10,7 @@ import type {
   CapsuleReadinessDetails,
 } from '../model/environment.js';
 import { CapsuleStageError, emitProgress, runStartStage } from './progress.js';
-import type { CapsuleManagerPorts } from './ports.js';
+import { startMockSandbox, type CapsuleManagerPorts } from './ports.js';
 import { sandboxProgressBridge } from './sandbox-progress.js';
 import { verifyRequiredInstrumentationActivations } from './activation/verification.js';
 import { capsuleSandboxTelemetry, type CapsuleTelemetryAuthorization } from './telemetry.js';

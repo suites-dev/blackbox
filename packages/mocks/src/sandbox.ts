@@ -7,7 +7,7 @@ import { promisify } from 'node:util';
 import type { SandboxHandle, SandboxStartInput, startSandbox } from '@suites/blackbox-sandbox';
 
 import { createMocks, type Mocks } from './client.js';
-import { mockOverride, type MockBinding } from './compose.js';
+import { mockOverride, type MockBinding } from './sandbox/compose.js';
 
 const run = promisify(execFile);
 export type MockSandboxHandle = SandboxHandle | (SandboxHandle & {
