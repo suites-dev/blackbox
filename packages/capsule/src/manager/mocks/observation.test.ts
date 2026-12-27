@@ -130,3 +130,35 @@ it('limits sampling and retained data by dependency while making omissions visib
     await fixture.close();
   }
 });
+
+it('samples a running Capsule after execution without requiring a calls or down command', async () => {
+  const fixture = await requestFixture(() => Promise.resolve());
+  const calls = () => Promise.resolve({ total: 1, omitted: 0, calls: [payment] });
+  Object.assign(fixture.manager.sandbox, { mockNames: ['payment'], mocks: { payment: { calls } } });
+  try {
+    const response = await managerRequest({
+      socketPath: fixture.socketPath,
+      request: {
+        kind: 'exec-request',
+        requestId: 'host-sample',
+        name: { kind: 'omitted' },
+        purpose: 'stimulus',
+        target: { kind: 'host', argv: [process.execPath, '--version'] },
+      },
+    });
+    expect(response).toMatchObject({
+      kind: 'exec-response',
+      outcome: { kind: 'exited', exitCode: 0 },
+    });
+    expect(await readCapsuleRecord(fixture)).toMatchObject({
+      state: 'running',
+      mocks: {
+        dependencies: [
+          { dependency: 'payment', total: 1, events: [{ kind: 'interaction', ...payment }] },
+        ],
+      },
+    });
+  } finally {
+    await fixture.close();
+  }
+});

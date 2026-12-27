@@ -20,7 +20,6 @@ import type { CapsuleActivityReport } from '../model/execution/activity.js';
 import type { CapsuleExecutionInteraction } from '../model/execution/interaction.js';
 import type { CapsuleExecutionOutcome } from '../model/execution/outcome.js';
 import type { RunningManager } from './runtime.js';
-import { observeMocks } from './mocks/observation.js';
 
 interface HandleExecInput {
   readonly socket: Socket;
@@ -31,6 +30,7 @@ interface HandleExecInput {
   readonly bootstrap: CapsuleManagerBootstrap;
   readonly manager: RunningManager;
   readonly interaction: CapsuleExecutionInteraction;
+  readonly sampleDependencies: () => Promise<void>;
 }
 
 interface ExecutionContext {
@@ -76,6 +76,7 @@ async function persistActivity(
     sessionId: input.bootstrap.sessionId,
     activities: input.manager.activities,
   });
+  await input.sampleDependencies();
 }
 
 async function exportRoot(
@@ -207,11 +208,9 @@ export async function handleExec(input: HandleExecInput): Promise<void> {
     outcome = await executeTarget(context);
   } catch (error) {
     await recordFailedExecution(context, error);
-    await observeMocks(input.manager, input.bootstrap.projectDirectory);
     throw error;
   }
   await recordCompletedExecution(context, outcome);
-  await observeMocks(input.manager, input.bootstrap.projectDirectory);
   await sendResponse(input.socket, {
     kind: 'exec-response',
     requestId: input.request.requestId,

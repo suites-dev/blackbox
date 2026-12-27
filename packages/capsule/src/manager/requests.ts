@@ -11,7 +11,7 @@ import type {
 import type { CapsuleProgressEmission } from '../progress/store.js';
 import { recordedError } from '../records.js';
 import { runMockRequest } from './mocks/request.js';
-import { sampleMocks } from './mocks/observation.js';
+import { observeMocks, sampleMocks } from './mocks/observation.js';
 import { handleExec } from './exec-request.js';
 import { ManagerExecutionCoordinator } from './transport/execution.js';
 import { emitProgress } from './progress.js';
@@ -136,6 +136,7 @@ async function executeRequest(input: {
             bootstrap: input.bootstrap,
             manager: input.manager,
             interaction: execution.interaction,
+            sampleDependencies: () => observeMocks(input.manager, input.bootstrap.projectDirectory),
           });
         } finally {
           execution.release();
