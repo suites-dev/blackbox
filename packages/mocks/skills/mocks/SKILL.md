@@ -1,17 +1,42 @@
 ---
 name: mocks
-description: Define trusted HTTP mock responses and check isolated outbound calls in Blackbox.
+description: Bind a local HTTP dependency, choose responses and inspect calls in Capsule or Playwright.
 ---
 
 # Exercise an outbound HTTP dependency
 
-1. Confirm the project selects `@suites/blackbox-mocks`. Run
-   `blackbox mocks install --json` from the trusted project root. Preserve
-   local edits if the generated Docker context conflicts.
-2. Create one reviewed `.blackbox/mocks/<dependency>.ts` file. Use named
-   exports, synthetic data and the literal request path. Listing executes
-   the module with local user permissions. Never load untrusted code.
-3. For example, write `.blackbox/mocks/stripe.ts` as follows.
+Use Node 22.22.2 or later, Docker Compose and a trusted ESM project. Select
+matching versions of `@suites/blackbox`, `@suites/blackbox-cli` and
+`@suites/blackbox-mocks` directly in the project. Add
+`@suites/blackbox-capsule` for Capsule, or `@suites/blackbox-playwright`
+and `@playwright/test` for Playwright. Install the selected dependencies with
+the project's package manager. The commands below use pnpm.
+
+## Bind and prepare
+
+Start from a working Compose system in `blackbox.config.yaml`. In this example
+the `checkout` system has an `api` participant. Its application must actually
+use `STRIPE_URL` for the payment base URL. Declare the key under the corresponding
+Compose service's `environment` with a safe, unreachable default such as
+`STRIPE_URL: http://127.0.0.1:1`. Add this block **inside**
+`catalog.entries.checkout`, beside `participants`.
+
+```yaml
+mocks:
+  stripe:
+    participant: api
+    environment: STRIPE_URL
+```
+
+Run `pnpm exec blackbox catalog validate --json` and
+`pnpm exec blackbox mocks install --json`. Preserve local edits if the generated
+`.blackbox/mocks/runtime/` conflicts. The Sandbox starts a dedicated peer and
+overrides the URL with `http://bb-mock-stripe:8080`. It owns the loopback
+control port and credentials. Stop on a missing binding, an ignored override or
+any possible fallback to a real payment service. Never supply live credentials.
+
+Save this trusted module as `.blackbox/mocks/stripe.ts`. Listing executes the
+module with user permissions. Use synthetic data and a literal route.
 
 ```ts
 import { httpMock } from '@suites/blackbox-mocks';
@@ -22,18 +47,65 @@ export const declined = httpMock('stripe')
   .reply(402, { error: 'declined' });
 ```
 
-4. Verify `blackbox mocks list stripe --json` includes `declined`. Confirm
-   the sandbox owns a dedicated peer and the application's endpoint override
-   points to that peer on port 8080. Keep control port 9090 on loopback.
-   Stop if the target could be a real external service.
-5. With the session's typed handle, import the named export and call
-   `await mocks.use(declined)`. For an inline exact JSON rule use
-   `await mocks.stripe.post('/charges').json({ amount: 10 }).reply(201, { id: 'example' })`.
-   Each replaces the active rule. Unmatched traffic gets 503.
-6. Exercise the application once. Verify its observable response and inspect
-   `await mocks.stripe.calls()` for method, path, status, match and duplicate
-   calls. Record `omitted` counts and missing evidence explicitly. Receipts
-   establish delivery to the local peer only.
-7. Save the journal returned by `await mocks.stripe.reset()` before teardown.
-   Reset also removes the rule. Release the sandbox through its owner.
-   Never copy tokens, live credentials or customer data into evidence.
+Check `pnpm exec blackbox mocks list stripe --json` includes `declined`.
+Each new rule replaces the active one. Unmatched traffic gets 503.
+
+## Capsule
+
+Run these commands from the project root in Bash with jq. Select the exact
+session from `up`. Check the bound list before sending traffic. Adapt the
+application request to the project's checkout contract.
+
+```bash
+set -euo pipefail
+bb() { pnpm exec blackbox "$@"; }
+started=$(bb capsule up checkout --non-interactive --json)
+sid=$(jq -er '.sessionId' <<<"$started")
+trap 'bb capsule down "$sid" --json' EXIT
+url=$(jq -er '.entrypoint.url' <<<"$started")
+bb capsule mocks list --session "$sid" --json | jq -e '.dependencies | index("stripe") != null'
+bb capsule mocks use stripe declined --session "$sid" --json
+bb capsule run --session "$sid" --name "Attempt checkout" --json -- \
+  curl --silent --show-error --max-time 15 --json '{"amount":2500}' "$url/checkout"
+bb capsule mocks calls stripe --session "$sid" --json
+bb capsule mocks reset stripe --session "$sid" --json
+bb capsule down "$sid" --json
+trap - EXIT
+bb capsule report "$sid" --json
+```
+
+Verify cleanup is complete. Keep the JSON and HTML listed by `report`.
+Their HTTP mock history retains named configurations and pre-reset calls.
+Check `omittedDependencies`, `omittedEvents` and `omittedCalls` before claiming
+completeness. If interrupted, confirm the exact session stopped.
+
+## Playwright
+
+Use `defineConfig` from `@suites/blackbox-playwright/config` with
+`blackboxConfigFile: './blackbox.config.yaml'`. In `tests/checkout.spec.ts`,
+request the attempt-owned `mocks` fixture. This example assumes checkout
+itself returns 402. Verify the actual business response for your project.
+
+```ts
+import { expect, test } from '@suites/blackbox-playwright';
+import { declined } from '../.blackbox/mocks/stripe.js';
+
+test.system.sandbox('checkout', (suite) => {
+  suite.test('rejects a declined payment', async ({ mocks, request }) => {
+    await mocks.use(declined);
+    const response = await request.post('/checkout', { data: { amount: 2500 } });
+    expect(response.status()).toBe(402);
+    const journal = await mocks.stripe.calls();
+    expect(journal.total).toBe(1);
+    expect(journal.calls[0]).toMatchObject({ matched: true, status: 402 });
+    expect(await mocks.stripe.reset()).toEqual(journal);
+  });
+});
+```
+
+Run `pnpm exec playwright test tests/checkout.spec.ts`. Keep the
+`blackbox-mock-interactions` attachment. For an inline rule use
+`await mocks.stripe.post('/charges').json({ amount: 10 }).reply(201, { id: 'example' })`.
+Reset returns the previous journal and clears the rule and calls. Check
+`total`, `omitted`, method, path, status and duplicate calls. A matched
+request alone does not verify application behavior.
