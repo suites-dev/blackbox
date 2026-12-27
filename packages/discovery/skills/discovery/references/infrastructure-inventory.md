@@ -41,7 +41,16 @@ map. Write strict UTF-8 JSON at an approved project-relative path such as
    phase, availability and resolution. Link edges to their input via
    `bindingId` when known. Use symbolic references only. Never copy credentials,
    input values, connection strings, environment dumps or source excerpts.
-   A sample configuration alone cannot prove a secret is available.
+   A sample configuration alone cannot prove a secret is available. Every
+   endpoint resolution must match the consumer and target of a bound edge.
+   A mandatory startup operation needs a present startup input. A null
+   `bindingId` leaves it blocked unless the managed, Capsule-owned target has
+   a service name and `fixedBindingEvidenceId` cites a source in that edge's
+   evidence from the consumer repository. Use this only when the code proves a
+   fixed local destination. It grants no authority to substitute a dependency.
+   For a missing optional input used only by optional execution behavior, keep
+   `resolution.kind` as `unknown` and link the behavior edge. Document the
+   guard in source evidence. Do not invent a default to unblock the check.
 5. Keep coverage `partial` when evidence is missing or ambiguous. State the
    smallest next check for each gap. Only mark `reviewed` after checking the
    selected scope and resolving required inputs against evidence.
@@ -61,6 +70,8 @@ against participant services in root `blackbox.config.yaml` and verifies that
 each ordered Compose file exists. Keep files inside the project without symlinks.
 The JSON and catalog documents each have a 1 MiB limit. This comparison does
 not render Compose, confirm ports, inspect secret stores or verify source claims.
+A well-formed revision can be fabricated. Check every pin against the actual
+checkout and verify that each locator supports its assertion.
 
 - Exit 0 means static checks passed for the supplied document.
 - Exit 1 means usage or inventory input is invalid. Correct the document first.

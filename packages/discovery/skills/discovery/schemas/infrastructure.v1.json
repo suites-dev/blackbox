@@ -403,6 +403,9 @@
         },
         "evidenceIds": {
           "$ref": "#/$defs/ids"
+        },
+        "fixedBindingEvidenceId": {
+          "$ref": "#/$defs/id"
         }
       },
       "allOf": [
@@ -424,6 +427,21 @@
           "else": {
             "properties": {
               "condition": {
+                "const": null
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": ["fixedBindingEvidenceId"],
+            "properties": {
+              "fixedBindingEvidenceId": {}
+            }
+          },
+          "then": {
+            "properties": {
+              "bindingId": {
                 "const": null
               }
             }

@@ -69,6 +69,31 @@ function prerequisites(inventory: InfrastructureInventory): Diagnostic[] {
       });
     }
   });
+  ordered(inventory.edges).forEach((edge, index) => {
+    if (
+      edge.phase !== 'startup' ||
+      edge.purpose !== 'operation' ||
+      edge.necessity !== 'mandatory'
+    ) {
+      return;
+    }
+    const target = inventory.nodes[edge.to];
+    const local =
+      target.lifecycle === 'capsule-owned' &&
+      target.management === 'managed' &&
+      target.service !== null;
+    const bound =
+      edge.bindingId === null
+        ? 'fixedBindingEvidenceId' in edge && local
+        : inventory.inputs[edge.bindingId].availability === 'present' &&
+          inventory.inputs[edge.bindingId].phase === 'startup';
+    if (!bound) {
+      diagnostics.push({
+        code: 'startup-binding',
+        message: `Mandatory startup edge #${index + 1} needs an available input or source evidence of a fixed local binding.`,
+      });
+    }
+  });
   ordered(inventory.nodes).forEach((node, index) => {
     if (
       node.kind === 'participant' &&

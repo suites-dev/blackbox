@@ -37,9 +37,9 @@ type Edge = Readonly<{
   necessity: Necessity;
   condition: string | null;
   protocol: string;
-  bindingId: string | null;
   evidenceIds: readonly string[];
-}>;
+}> &
+  Readonly<{ bindingId: string | null } | { bindingId: null; fixedBindingEvidenceId: string }>;
 
 type Role =
   | 'connectivity'

@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { catalog, reviewedInventory } from '../../test-fixtures/inventory.js';
 import { consumer } from '../../test-fixtures/consumer.js';
 import { expect, test, type TestContext } from 'vitest';
 
@@ -26,73 +27,6 @@ async function project(context: TestContext) {
   context.onTestFinished(async () => rm(directory, { recursive: true, force: true }));
   const invoke = (...args: string[]) => run(cli, directory, 'discovery', 'validate', ...args);
   return { directory, invoke, cli };
-}
-
-function catalog(service: string) {
-  const participant = 'web';
-  const entry = {
-    kind: 'subsystem',
-    acquisition: { adapter: 'docker-compose@1', files: ['compose.yml'] },
-    entrypoint: {
-      participant,
-      protocol: 'http',
-      containerPort: 8080,
-      readiness: { path: '/health', timeoutMs: 1000 },
-    },
-    participants: { web: { service, role: 'entrypoint', runtime: 'node' } },
-    drivers: {},
-    observation: {
-      policyId: 'none',
-      boundaries: [],
-      requiredBoundaries: [],
-      terminalObservationWindowMs: 0,
-      redaction: { requestBodies: 'not-captured', headers: [], dynamicIdentifiers: 'omitted' },
-    },
-  };
-  return JSON.stringify({
-    schemaVersion: 1,
-    catalog: {
-      default: 'other',
-      entries: {
-        selected: entry,
-        other: {
-          ...entry,
-          participants: { web: { service: canary, role: 'entrypoint', runtime: 'node' } },
-        },
-      },
-    },
-  });
-}
-
-function reviewedInventory() {
-  return (
-    JSON.stringify({
-      schemaVersion: 1,
-      kind: 'infrastructure-discovery',
-      id: 'shop',
-      coverage: 'reviewed',
-      repositories: { shop: { repository: 'org/shop', revision: 'a'.repeat(40) } },
-      evidence: {
-        source: { kind: 'source', repositoryId: 'shop', path: 'app.ts', locator: 'main' },
-      },
-      nodes: {
-        web: {
-          kind: 'participant',
-          repositoryId: 'shop',
-          ownership: 'project',
-          lifecycle: 'capsule-owned',
-          management: 'managed',
-          evidenceIds: ['source'],
-          service: 'checkout',
-          bootstrap: 'none',
-          readiness: { kind: 'http', port: 8080, path: '/health' },
-        },
-      },
-      edges: {},
-      inputs: {},
-      unresolvedEvidenceIds: [],
-    }) + '\n'
-  );
 }
 
 test('installed discovery example exposes unresolved prerequisites without pretending to run', async (context) => {
@@ -140,7 +74,7 @@ test('service comparison honors the explicit entry, detects drift in both direct
   const absent = compare('selected');
   expect(absent.status).toBe(2);
   expect(absent.stdout).toContain('catalog-unavailable');
-  await writeFile(join(directory, 'blackbox.config.yaml'), catalog('checkout'));
+  await writeFile(join(directory, 'blackbox.config.yaml'), catalog('checkout', canary));
   expect(compare('selected').stdout).toContain('compose-unavailable');
   await writeFile(join(directory, 'compose.yml'), 'services: { checkout: { image: example } }\n');
   const match = compare('selected');
@@ -203,4 +137,61 @@ test('rejects malformed and duplicate inventory members, nonlocal input and syml
   const usage = invoke('--json');
   expect(usage.status).toBe(1);
   expect(usage.stdout).toContain('usage');
+});
+
+test('a missing startup binding blocks even when its input was also removed', async (context) => {
+  const { directory, invoke } = await project(context);
+  const d = JSON.parse(reviewedInventory());
+  d.nodes.db = {
+    kind: 'resource',
+    repositoryId: null,
+    ownership: 'third-party',
+    management: 'managed',
+    lifecycle: 'capsule-owned',
+    service: 'db',
+    evidenceIds: ['source'],
+  };
+  d.edges.database = {
+    kind: 'requires',
+    from: 'web',
+    to: 'db',
+    phase: 'startup',
+    protocol: 'tcp',
+    purpose: 'operation',
+    necessity: 'mandatory',
+    condition: null,
+    bindingId: null,
+    evidenceIds: ['source'],
+  };
+  const inspect = async () => {
+    await writeFile(join(directory, filename), JSON.stringify(d));
+    return invoke(filename, '--json');
+  };
+  const missing = await inspect();
+  expect(missing.status).toBe(2);
+  expect(JSON.parse(missing.stdout)).toMatchObject({
+    runtimeVerified: false,
+    diagnostics: [{ code: 'startup-binding' }],
+  });
+  d.edges.database.fixedBindingEvidenceId = 'source';
+  expect((await inspect()).status).toBe(0);
+  d.nodes.db.lifecycle = 'external';
+  expect((await inspect()).status).toBe(2);
+  delete d.edges.database.fixedBindingEvidenceId;
+  d.nodes.db.lifecycle = 'capsule-owned';
+  d.inputs.host = {
+    name: 'DB_HOST',
+    consumers: ['web'],
+    roles: ['connectivity'],
+    valueType: 'identifier',
+    sensitivity: 'public',
+    necessity: 'mandatory',
+    phase: 'startup',
+    availability: 'present',
+    resolution: { kind: 'project-reference', ref: 'source' },
+    evidenceIds: ['source'],
+  };
+  expect((await inspect()).status).toBe(2);
+  d.edges.database.bindingId = 'host';
+  expect((await inspect()).status).toBe(0);
 });

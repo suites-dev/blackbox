@@ -76,23 +76,52 @@ function checkNodes({ nodes, repositories, coverage }: InfrastructureInventory) 
   check(participants > 0, 'Inventory requires a participant.');
 }
 
-function knownInput(input: Input): boolean {
+type Edge = InfrastructureInventory['edges'][string];
+
+function disabledBehavior(input: Input, uses: readonly Edge[]): boolean {
+  return (
+    input.necessity === 'optional' &&
+    input.availability === 'missing' &&
+    input.phase === 'execution' &&
+    input.consumers.every((consumer) => uses.some((edge) => edge.from === consumer)) &&
+    uses.every(
+      (edge) =>
+        edge.necessity === 'optional' && edge.phase === 'execution' && edge.purpose === 'behavior',
+    )
+  );
+}
+
+function knownInput(input: Input, uses: readonly Edge[]): boolean {
   return (
     input.sensitivity !== 'unknown' &&
     input.necessity !== 'unknown' &&
     input.valueType !== 'unknown' &&
     !input.roles.includes('unknown') &&
-    input.resolution.kind !== 'unknown' &&
+    (input.resolution.kind !== 'unknown' || disabledBehavior(input, uses)) &&
     input.availability !== 'unknown' &&
     (input.necessity !== 'mandatory' || input.availability === 'present')
   );
 }
 
-function checkInputs({ nodes, inputs, coverage, evidence }: InfrastructureInventory) {
+function indexUses(edges: InfrastructureInventory['edges']) {
+  const uses = new Map<string, Edge[]>();
+  for (const edge of Object.values(edges)) {
+    if (edge.bindingId !== null) {
+      const list = uses.get(edge.bindingId) ?? [];
+      list.push(edge);
+      uses.set(edge.bindingId, list);
+    }
+  }
+  return uses;
+}
+
+function checkInputs({ nodes, inputs, coverage, evidence, edges }: InfrastructureInventory) {
+  const byBinding = indexUses(edges);
   const bindings = new Set<string>();
-  for (const input of Object.values(inputs)) {
+  for (const [id, input] of Object.entries(inputs)) {
+    const uses = byBinding.get(id) ?? [];
     check(
-      coverage === 'partial' || knownInput(input),
+      coverage === 'partial' || knownInput(input, uses),
       'Reviewed inventory has unresolved configuration.',
     );
     check(
@@ -101,6 +130,10 @@ function checkInputs({ nodes, inputs, coverage, evidence }: InfrastructureInvent
     );
     if (input.resolution.kind === 'endpoint') {
       check(Object.hasOwn(nodes, input.resolution.ref), 'Unknown endpoint dependency.');
+      check(
+        input.consumers.every((consumer) => uses.some((edge) => edge.from === consumer)),
+        'Endpoint reference requires a dependency edge for every consumer.',
+      );
     }
     if (input.resolution.kind === 'project-reference') {
       check(
@@ -114,6 +147,20 @@ function checkInputs({ nodes, inputs, coverage, evidence }: InfrastructureInvent
       const key = consumer + ':' + input.name;
       check(!bindings.has(key), 'Duplicate consumer configuration.');
       bindings.add(key);
+    }
+  }
+}
+
+function checkFixedBindings({ nodes, edges, evidence }: InfrastructureInventory) {
+  for (const edge of Object.values(edges)) {
+    if ('fixedBindingEvidenceId' in edge) {
+      const proof = evidence[edge.fixedBindingEvidenceId];
+      check(
+        edge.evidenceIds.includes(edge.fixedBindingEvidenceId) &&
+          proof.kind === 'source' &&
+          proof.repositoryId === nodes[edge.from].repositoryId,
+        'A fixed binding needs direct source evidence from its consumer.',
+      );
     }
   }
 }
@@ -162,4 +209,5 @@ export function checkRelations(inventory: InfrastructureInventory) {
   checkNodes(inventory);
   checkInputs(inventory);
   checkEdges(inventory);
+  checkFixedBindings(inventory);
 }
