@@ -83,6 +83,7 @@
     "@suites/blackbox-driver": "workspace:*",
     "@suites/blackbox-feature": "workspace:*",
     "@suites/blackbox-inst-runtime-node": "workspace:*",
+    "@suites/blackbox-mocks": "workspace:*",
     "@suites/blackbox-skills": "workspace:*",
     "@types/node": "catalog:",
     "@vitest/coverage-v8": "5.0.3",

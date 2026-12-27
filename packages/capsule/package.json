@@ -83,6 +83,7 @@
     "@suites/blackbox-cli-contract": "workspace:*",
     "@suites/blackbox-driver": "workspace:*",
     "@suites/blackbox-instrumentation": "workspace:*",
+    "@suites/blackbox-mocks": "workspace:*",
     "@suites/blackbox-otel-collector": "workspace:*",
     "@suites/blackbox-report-server": "workspace:*",
     "@suites/blackbox-sandbox": "workspace:*",

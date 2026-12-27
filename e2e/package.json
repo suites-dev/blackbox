@@ -9,6 +9,7 @@
     "@suites/blackbox": "workspace:*",
     "@suites/blackbox-catalog": "workspace:*",
     "@suites/blackbox-cli": "workspace:*",
+    "@suites/blackbox-mocks": "workspace:*",
     "@suites/blackbox-playwright": "workspace:*",
     "pg": "8.23.1",
     "redis": "6.3.1"

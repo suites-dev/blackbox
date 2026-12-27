@@ -168,7 +168,7 @@ const TIERS = [
   {
     name: 'plugins',
     why: 'feature packages and runtime adapters built on services',
-    packages: ['catalog', 'discovery', 'instrumentation-runtime-node'],
+    packages: ['catalog', 'discovery', 'instrumentation-runtime-node', 'mocks'],
   },
   {
     name: 'composition',

@@ -1,0 +1,104 @@
+{
+  "name": "@suites/blackbox-mocks",
+  "version": "0.0.1-alpha.0",
+  "type": "module",
+  "description": "Blackbox HTTP mock definitions and session-scoped controls.",
+  "files": [
+    "dist",
+    "skills",
+    "runtime",
+    "README.md",
+    "LICENSE",
+    "NOTICE",
+    "src",
+    "!src/**/*.test.*",
+    "!src/**/*.spec.*",
+    "!src/**/*.fixture.*",
+    "!src/**/testing/**",
+    "!src/**/test-fixtures/**",
+    "!src/**/__tests__/**"
+  ],
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "blackbox-source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./sandbox": {
+      "blackbox-source": "./src/sandbox.ts",
+      "types": "./dist/sandbox.d.ts",
+      "import": "./dist/sandbox.js",
+      "default": "./dist/sandbox.js"
+    },
+    "./skills": {
+      "blackbox-source": "./src/skills.ts",
+      "types": "./dist/skills.d.ts",
+      "import": "./dist/skills.js",
+      "default": "./dist/skills.js"
+    }
+  },
+  "scripts": {
+    "prebuild": "rimraf dist",
+    "build": "tsc --project tsconfig.build.json",
+    "prepack": "pnpm build",
+    "lint": "eslint .",
+    "pretest": "pnpm build",
+    "test": "vitest run --config vitest.config.ts"
+  },
+  "dependencies": {
+    "@oclif/core": "^5.1.0",
+    "@suites/blackbox-cli-contract": "workspace:*",
+    "@suites/blackbox-sandbox": "workspace:*",
+    "@suites/blackbox-skills": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "rimraf": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=22.15"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/suites-dev/blackbox.git",
+    "directory": "packages/mocks"
+  },
+  "homepage": "https://github.com/suites-dev/blackbox/tree/main/packages/mocks#readme",
+  "bugs": {
+    "url": "https://github.com/suites-dev/blackbox/issues"
+  },
+  "author": "Suites",
+  "blackbox": {
+    "cli": {
+      "apiVersion": 1,
+      "pluginId": "mocks",
+      "topic": "mocks"
+    },
+    "skills": {
+      "apiVersion": 1,
+      "export": "./skills"
+    }
+  },
+  "oclif": {
+    "commands": {
+      "strategy": "explicit",
+      "target": "./dist/cli/command-registry.js",
+      "identifier": "COMMANDS"
+    },
+    "topicSeparator": " ",
+    "topics": {
+      "mocks": {
+        "description": "Install an isolated HTTP mock runtime."
+      }
+    }
+  }
+}
