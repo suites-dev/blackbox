@@ -15,14 +15,17 @@ export async function runMockRequest(
   }
   const { mockNames, mocks } = hasMocks(manager.sandbox)
     ? manager.sandbox
-    : {mockNames: [] as readonly string[],mocks:null};
+    : { mockNames: [] as readonly string[], mocks: null };
   const { operation, dependency, definition, sessionId } = request;
   const result = { kind: 'capsule-mocks', sessionId, operation, dependency, definition };
-  if (operation === 'list') {return { ...result, dependencies: mockNames };}
+  if (operation === 'list') {
+    return { ...result, dependencies: mockNames };
+  }
   if (
     !dependency ||
     !mockNames.includes(dependency) ||
-    mocks === null || !Object.hasOwn(mocks, dependency)
+    mocks === null ||
+    !Object.hasOwn(mocks, dependency)
   ) {
     throw new Error(
       `BLOCKED: ${dependency ?? 'unknown'} is not bound. Declare a mock in the selected system before starting it.`,

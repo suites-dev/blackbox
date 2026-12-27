@@ -47,22 +47,26 @@ async function composeServices(input: SandboxInput) {
   } catch {
     // The original Compose document and CLI stderr may contain credentials.
     throw new Error(
-      'BLOCKED: cannot resolve mock endpoint bindings. Check docker compose config and supply required environment values.',
+      'BLOCKED: mock cannot resolve endpoint bindings. Check docker compose config and supply required environment values.',
     );
   }
 }
 
-function requireOverride(peer: Peer, services: Record<string, unknown>) {
+export function requireOverride(peer: Peer, services: Record<string, unknown>) {
   const { environment, service, participant } = peer.binding;
   const application: unknown = services[service];
-  record(application);
-  const env = application.environment;
+  const env =
+    typeof application === 'object' && application !== null && 'environment' in application
+      ? application.environment
+      : undefined;
   if (
     Object.hasOwn(services, peer.service) ||
     !/^[A-Z_][A-Z0-9_]*$/u.test(environment) ||
     typeof env !== 'object' ||
     env === null ||
-    !Object.hasOwn(env, environment)
+    typeof Reflect.get(env, environment) !== 'string' ||
+    !Object.hasOwn(env, environment) ||
+    !/_(?:URL|ENDPOINT)$/u.test(environment)
   ) {
     throw new Error(
       `BLOCKED: mock ${peer.name}, participant ${participant}, missing or conflicting endpoint binding ${environment}. Declare the URL in the service's Compose environment and reserve ${peer.service} for the mock.`,
@@ -74,10 +78,16 @@ export async function mockOverride(input: SandboxInput, peers: readonly Peer[]) 
   const original = await composeServices(input);
   const context = join(await realpath(input.projectDirectory), '.blackbox', 'mocks', 'runtime');
   if ((await realpath(context).catch(() => null)) !== context) {
-    throw new Error(
-      'BLOCKED: run blackbox mocks install in this project before using HTTP mocks.',
-    );
+    throw new Error('BLOCKED: run blackbox mocks install in this project before using HTTP mocks.');
   }
+  return composePatch(original, peers, context);
+}
+
+export function composePatch(
+  original: Record<string, unknown>,
+  peers: readonly Peer[],
+  context: string,
+) {
   const services: Record<string, object> = {};
   const applications = new Map<
     string,
@@ -87,17 +97,30 @@ export async function mockOverride(input: SandboxInput, peers: readonly Peer[]) 
     dependencyName(peer.name);
     requireOverride(peer, original);
     const { service, environment } = peer.binding;
+    if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/u.test(service) || peer.service !== 'bb-mock-' + peer.name) {
+      throw new Error('Invalid Compose mock identity');
+    }
     const app = applications.get(service) ?? { environment: {}, depends_on: {} };
+    if (Object.hasOwn(app.environment, environment)) {
+      throw new Error(
+        'BLOCKED: mock ' +
+          peer.name +
+          ' conflicts with another endpoint override on ' +
+          peer.binding.participant +
+          ' ' +
+          environment,
+      );
+    }
     app.environment[environment] = 'http://' + peer.service + ':8080';
     app.depends_on[peer.service] = { condition: 'service_healthy' };
     applications.set(service, app);
     services[peer.service] = {
       build: { context },
+      restart: 'no',
       environment: { BLACKBOX_MOCK_NAME: peer.name, BLACKBOX_MOCK_TOKEN: peer.token },
       ports: ['127.0.0.1::9090'],
       cap_drop: ['ALL'],
       security_opt: ['no-new-privileges:true'],
-      restart: 'no',
     };
   }
   return { services: { ...services, ...Object.fromEntries(applications) } };
