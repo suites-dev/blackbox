@@ -33,7 +33,7 @@ export async function loadMocks(input: {
         '--eval',
         loader,
         pathToFileURL(file).href,
-        new URL('./definition.js', import.meta.url).href,
+        new URL('../dist/definition.js', import.meta.url).href,
       ],
       { cwd: root, timeout: 5000, maxBuffer: 262_144, killSignal: 'SIGKILL', env: {} },
     );
