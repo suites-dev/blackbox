@@ -75,7 +75,7 @@ export async function mockOverride(input: SandboxInput, peers: readonly Peer[]) 
   const context = join(await realpath(input.projectDirectory), '.blackbox', 'mocks', 'runtime');
   if ((await realpath(context).catch(() => null)) !== context) {
     throw new Error(
-      'BLOCKED: run blackbox mocks install --runtime node in this project before using HTTP mocks.',
+      'BLOCKED: run blackbox mocks install in this project before using HTTP mocks.',
     );
   }
   const services: Record<string, object> = {};

@@ -207,7 +207,7 @@ async function main() {
 
     if (process.env.BLACKBOX_TEST_MOCKS === '1') {
       const env = { ...process.env, NPM_CONFIG_REGISTRY: registry, NPM_CONFIG_CACHE: npmCache };
-      await execute(blackboxBin, ['mocks', 'install', '--runtime', 'node', '--json'], {
+      await execute(blackboxBin, ['mocks', 'install', '--json'], {
         cwd: projectRoot,
         env,
       });
