@@ -1,6 +1,7 @@
 import type { CatalogSandboxInput } from '@suites/blackbox-catalog';
 import { nodeRuntimeActivationAdapters } from '@suites/blackbox-inst-runtime-node';
-import type { startSandbox, SandboxHandle } from '@suites/blackbox-sandbox';
+import { startMockSandbox, type MockSandboxHandle } from '@suites/blackbox-mocks/sandbox';
+import type { startSandbox } from '@suites/blackbox-sandbox';
 
 import type { resolveCollectorRuntime } from './collector-runtime.js';
 import type { createSandboxTelemetry, TelemetryAuthorization } from './telemetry.js';
@@ -22,7 +23,7 @@ export async function startAttemptSandbox(input: {
   readonly environment: Readonly<Record<string, string>>;
   readonly ports: SandboxStartPorts;
   readonly progress: AttemptProgress;
-}): Promise<SandboxHandle> {
+}): Promise<MockSandboxHandle> {
   const collectorRuntime = await input.ports.resolveCollectorRuntime();
   const telemetry = await input.ports.createTelemetry({
     plan: input.plan,
@@ -32,7 +33,7 @@ export async function startAttemptSandbox(input: {
     collectorRuntime,
     adapters: nodeRuntimeActivationAdapters,
   });
-  return input.ports.startSandbox({
+  const request: Parameters<typeof startSandbox>[0] = {
     sandbox: {
       sandboxId: input.executionId,
       projectDirectory: input.plan.projectDirectory,
@@ -60,5 +61,7 @@ export async function startAttemptSandbox(input: {
         },
       },
     },
-  });
+  };
+  const bindings = 'mocks' in input.plan ? input.plan.mocks : undefined;
+  return startMockSandbox(request, bindings, (options) => input.ports.startSandbox(options));
 }
