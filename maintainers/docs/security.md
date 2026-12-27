@@ -153,13 +153,13 @@ exception would violate the clean-audit stale-disposition gate. This is a
 withdrawal-based reassessment, not an extension of the expired exception or a
 claim that an upstream release fixed the withdrawn advisory.
 
-The pinned `http-cache-semantics@4.2.0` local patch and its nine semantic
+The pinned `http-cache-semantics@4.3.0` local patch and its nine semantic
 regression tests remain in place. Removing those behavioral protections requires
 a separate upstream behavior assessment; no new advisory is dispositioned here.
 
 ## Patched matcher compatibility
 
-The workspace pins advisory-fixed `glob@14.0.2` and `minimatch@11.0.1`.
+The workspace pins advisory-fixed `glob@14.0.6` and `minimatch@11.0.10`.
 Lerna 10.1.1 uses the supported named matcher API; its maintainer Node minimum
 requires Node 22.22.2. Import-x 4.16.2 still imports the removed `makeRe` API,
 so a pinned local patch uses `Minimatch.match` for the same allow/forbid rule.
