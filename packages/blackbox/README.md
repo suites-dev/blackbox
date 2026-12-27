@@ -67,6 +67,30 @@ never downloads missing packages. Rerun after upgrading packages to update
 unmodified copies; locally edited copies are preserved as conflicts. See
 [agent skills](../../docs/agent-skills.md) for records, versions, and all outcomes.
 
+## Discover infrastructure before running services
+
+Install the Discovery skill as shown above. From the project root, try its
+[example](../discovery/skills/discovery/examples/infrastructure.v1.json).
+
+```sh
+blackbox discovery validate .agents/skills/discovery/examples/infrastructure.v1.json --json
+```
+
+Expect exit 2. The example has an unresolved fixture token. Ask `$discovery`
+to trace your subsystem's startup dependencies, document evidence and write
+`.blackbox/discovery/inventory.json` using the [inventory guide](../discovery/skills/discovery/references/infrastructure-inventory.md).
+Validate it independently or compare with an explicit entry in your root
+`blackbox.config.yaml`. Replace `checkout` with that entry's name.
+
+```sh
+blackbox discovery validate .blackbox/discovery/inventory.json
+blackbox discovery validate .blackbox/discovery/inventory.json --entry checkout --json
+```
+
+The comparison checks service names in both directions and the existence of
+the ordered Compose files. Exit 0 means static validation passed, 1 means input
+or usage is invalid, and 2 indicates blockers. Runtime remains unverified.
+
 ## Composition and public exports
 
 `package.json` installs the core dependencies. The `blackboxModule` ESM export

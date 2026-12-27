@@ -5,6 +5,9 @@ description: Route IaC and deployment evidence into a local acquisition proposal
 
 # Infrastructure router
 
+For a static map of prerequisites, follow the
+[inventory guide](../../references/infrastructure-inventory.md) first.
+
 Use [IaC recipes](../../references/infrastructure-adapters.md) and the
 [Compose command guide](../../references/docker-compose.md).
 

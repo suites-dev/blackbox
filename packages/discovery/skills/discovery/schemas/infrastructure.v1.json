@@ -1,0 +1,556 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Blackbox infrastructure discovery inventory v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "kind",
+    "id",
+    "coverage",
+    "repositories",
+    "evidence",
+    "nodes",
+    "edges",
+    "inputs",
+    "unresolvedEvidenceIds"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "kind": {
+      "const": "infrastructure-discovery"
+    },
+    "id": {
+      "$ref": "#/$defs/id"
+    },
+    "coverage": {
+      "enum": ["partial", "reviewed"]
+    },
+    "repositories": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/id"
+      },
+      "minProperties": 1,
+      "additionalProperties": {
+        "$ref": "#/$defs/repository"
+      },
+      "maxProperties": 2048
+    },
+    "evidence": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/id"
+      },
+      "minProperties": 1,
+      "additionalProperties": {
+        "$ref": "#/$defs/evidence"
+      },
+      "maxProperties": 2048
+    },
+    "nodes": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/id"
+      },
+      "minProperties": 1,
+      "additionalProperties": {
+        "$ref": "#/$defs/node"
+      },
+      "maxProperties": 2048
+    },
+    "edges": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/id"
+      },
+      "minProperties": 0,
+      "additionalProperties": {
+        "$ref": "#/$defs/edge"
+      },
+      "maxProperties": 2048
+    },
+    "inputs": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/id"
+      },
+      "minProperties": 0,
+      "additionalProperties": {
+        "$ref": "#/$defs/input"
+      },
+      "maxProperties": 2048
+    },
+    "unresolvedEvidenceIds": {
+      "type": "array",
+      "minItems": 0,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/id"
+      },
+      "maxItems": 2048
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 96,
+      "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$",
+      "not": {
+        "enum": ["constructor", "prototype"]
+      }
+    },
+    "key": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 96,
+      "pattern": "^[A-Z][A-Z0-9_]{0,95}$"
+    },
+    "ids": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/id"
+      },
+      "maxItems": 128
+    },
+    "repository": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["repository", "revision"],
+      "properties": {
+        "repository": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*/[A-Za-z0-9][A-Za-z0-9_.-]*$"
+        },
+        "revision": {
+          "type": "string",
+          "minLength": 40,
+          "maxLength": 40,
+          "pattern": "^[a-f0-9]{40}$"
+        }
+      }
+    },
+    "path": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 240,
+      "pattern": "^(?:[.]?[A-Za-z0-9_][-A-Za-z0-9._]*/)*[.]?[A-Za-z0-9_][-A-Za-z0-9._]*$"
+    },
+    "phase": {
+      "enum": ["build", "startup", "execution", "observation", "cleanup"]
+    },
+    "necessity": {
+      "enum": ["mandatory", "conditional", "optional", "unknown"]
+    },
+    "evidence": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "repositoryId", "path", "locator"],
+          "properties": {
+            "kind": {
+              "const": "source"
+            },
+            "repositoryId": {
+              "$ref": "#/$defs/id"
+            },
+            "path": {
+              "$ref": "#/$defs/path"
+            },
+            "locator": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 156,
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]*$"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "basedOn", "reasonCode"],
+          "properties": {
+            "kind": {
+              "const": "inference"
+            },
+            "basedOn": {
+              "$ref": "#/$defs/ids"
+            },
+            "reasonCode": {
+              "$ref": "#/$defs/id"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "reasonCode"],
+          "properties": {
+            "kind": {
+              "const": "unresolved"
+            },
+            "reasonCode": {
+              "$ref": "#/$defs/id"
+            }
+          }
+        }
+      ]
+    },
+    "node": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "repositoryId",
+            "kind",
+            "ownership",
+            "lifecycle",
+            "management",
+            "evidenceIds",
+            "service",
+            "bootstrap",
+            "readiness"
+          ],
+          "properties": {
+            "repositoryId": {
+              "$ref": "#/$defs/id"
+            },
+            "kind": {
+              "const": "participant"
+            },
+            "ownership": {
+              "enum": ["project", "organization", "third-party", "unknown"]
+            },
+            "lifecycle": {
+              "enum": ["capsule-owned", "external", "preexisting", "unknown"]
+            },
+            "management": {
+              "enum": ["managed", "unmanaged", "unknown"]
+            },
+            "evidenceIds": {
+              "$ref": "#/$defs/ids"
+            },
+            "service": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "maxLength": 96,
+                  "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]*$"
+                },
+                {
+                  "const": null
+                }
+              ]
+            },
+            "bootstrap": {
+              "enum": ["none", "migrations", "initialization", "unknown"]
+            },
+            "readiness": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["kind", "path", "port"],
+                  "properties": {
+                    "kind": {
+                      "const": "http"
+                    },
+                    "path": {
+                      "type": "string",
+                      "maxLength": 160,
+                      "pattern": "^/(?:[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*)?$"
+                    },
+                    "port": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 65535
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["kind"],
+                  "properties": {
+                    "kind": {
+                      "enum": ["unknown", "process"]
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "repositoryId",
+            "kind",
+            "ownership",
+            "lifecycle",
+            "management",
+            "evidenceIds",
+            "service"
+          ],
+          "properties": {
+            "repositoryId": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/id"
+                },
+                {
+                  "const": null
+                }
+              ]
+            },
+            "kind": {
+              "enum": ["resource", "external-service"]
+            },
+            "ownership": {
+              "enum": ["project", "organization", "third-party", "unknown"]
+            },
+            "lifecycle": {
+              "enum": ["capsule-owned", "external", "preexisting", "unknown"]
+            },
+            "management": {
+              "enum": ["managed", "unmanaged", "unknown"]
+            },
+            "evidenceIds": {
+              "$ref": "#/$defs/ids"
+            },
+            "service": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "maxLength": 96,
+                  "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]*$"
+                },
+                {
+                  "const": null
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "edge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "from",
+        "to",
+        "phase",
+        "purpose",
+        "necessity",
+        "condition",
+        "protocol",
+        "bindingId",
+        "evidenceIds"
+      ],
+      "properties": {
+        "kind": {
+          "const": "requires"
+        },
+        "from": {
+          "$ref": "#/$defs/id"
+        },
+        "to": {
+          "$ref": "#/$defs/id"
+        },
+        "phase": {
+          "$ref": "#/$defs/phase"
+        },
+        "purpose": {
+          "enum": ["operation", "behavior", "unknown"]
+        },
+        "necessity": {
+          "$ref": "#/$defs/necessity"
+        },
+        "condition": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "const": null
+            }
+          ]
+        },
+        "protocol": {
+          "$ref": "#/$defs/id"
+        },
+        "bindingId": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "const": null
+            }
+          ]
+        },
+        "evidenceIds": {
+          "$ref": "#/$defs/ids"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "necessity": {
+                "const": "conditional"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "condition": {
+                "$ref": "#/$defs/id"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "condition": {
+                "const": null
+              }
+            }
+          }
+        }
+      ]
+    },
+    "input": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "consumers",
+        "roles",
+        "valueType",
+        "sensitivity",
+        "necessity",
+        "phase",
+        "availability",
+        "resolution",
+        "evidenceIds"
+      ],
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/key"
+        },
+        "consumers": {
+          "$ref": "#/$defs/ids"
+        },
+        "roles": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "connectivity",
+              "authentication",
+              "network",
+              "resource-id",
+              "feature-flag",
+              "runtime",
+              "bootstrap",
+              "limit",
+              "observability",
+              "business",
+              "unknown"
+            ]
+          }
+        },
+        "valueType": {
+          "enum": [
+            "url",
+            "connection-string",
+            "integer",
+            "boolean",
+            "duration",
+            "identifier",
+            "opaque",
+            "unknown"
+          ]
+        },
+        "sensitivity": {
+          "enum": ["public", "sensitive", "secret", "unknown"]
+        },
+        "necessity": {
+          "$ref": "#/$defs/necessity"
+        },
+        "phase": {
+          "$ref": "#/$defs/phase"
+        },
+        "availability": {
+          "enum": ["present", "missing", "unknown"]
+        },
+        "resolution": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["kind", "ref"],
+              "properties": {
+                "kind": {
+                  "enum": ["secret-reference", "endpoint", "generated", "project-reference"]
+                },
+                "ref": {
+                  "$ref": "#/$defs/id"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["kind"],
+              "properties": {
+                "kind": {
+                  "enum": ["default", "unknown"]
+                }
+              }
+            }
+          ]
+        },
+        "evidenceIds": {
+          "$ref": "#/$defs/ids"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "sensitivity": {
+                "enum": ["secret", "sensitive", "unknown"]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "resolution": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "enum": ["secret-reference", "generated", "unknown"]
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

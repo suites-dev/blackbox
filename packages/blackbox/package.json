@@ -45,6 +45,7 @@
     "test": "vitest run --config vitest.config.ts"
   },
   "dependencies": {
+    "@oclif/core": "^5.1.0",
     "@suites/blackbox-catalog": "workspace:*",
     "@suites/blackbox-cli": "workspace:*",
     "@suites/blackbox-cli-contract": "workspace:*",
@@ -58,6 +59,11 @@
     "vitest": "catalog:"
   },
   "blackbox": {
+    "cli": {
+      "apiVersion": 1,
+      "pluginId": "discovery",
+      "topic": "discovery"
+    },
     "module": {
       "apiVersion": 1,
       "export": "./module"
@@ -65,6 +71,19 @@
     "skills": {
       "apiVersion": 1,
       "export": "./skills"
+    }
+  },
+  "oclif": {
+    "commands": {
+      "strategy": "explicit",
+      "target": "./dist/cli/command-registry.js",
+      "identifier": "COMMANDS"
+    },
+    "topicSeparator": " ",
+    "topics": {
+      "discovery": {
+        "description": "Check a static infrastructure inventory against repository configuration."
+      }
     }
   },
   "license": "Apache-2.0",

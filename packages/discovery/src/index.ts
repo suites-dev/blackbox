@@ -26,3 +26,10 @@ export type { Diagnostic, ValidationResult } from './validation/result.js';
 export { validateAudit, validateInspectorResult } from './validation/validate.js';
 export { dependencyClosure, proposeBoundary, type ClosureResult } from './boundary/closure.js';
 export { authorize, type Authorization } from './permissions/authorize.js';
+export {
+  INFRASTRUCTURE_INVENTORY_MAX_BYTES,
+  InfrastructureInventoryError,
+  parseInfrastructureInventory,
+  validateInfrastructureInventory,
+  type InfrastructureInventory,
+} from './inventory/index.js';

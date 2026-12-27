@@ -23,13 +23,30 @@ Catalog and Capsule are optional integrations, not automatic dependencies.
 Missing packages contribute no skills. Discovery completes applicable static work
 and explains unavailable live stages instead of claiming they ran.
 
+## Static infrastructure discovery
+
+Follow the [inventory guide](skills/discovery/references/infrastructure-inventory.md)
+to turn pinned repository evidence into a [v1 JSON document](skills/discovery/schemas/infrastructure.v1.json).
+The [example](skills/discovery/examples/infrastructure.v1.json) records unresolved
+fixture authentication explicitly. Keep secrets and raw values out of the document.
+
+Use `parseInfrastructureInventory` for JSON text or `validateInfrastructureInventory`
+for an already parsed value. Both return an `InfrastructureInventory` or throw
+`InfrastructureInventoryError`. Prefer the text parser to detect duplicate keys.
+A structurally valid partial document can still contain blockers.
+
+The [main distribution](../blackbox/README.md#discover-infrastructure-before-running-services)
+contributes `blackbox discovery validate` and catalog comparison to the CLI.
+Standalone Discovery provides the skill and validators without requiring Catalog.
+
 ## Public ESM exports
 
-| Export                                        | Contract                                                   |
-| --------------------------------------------- | ---------------------------------------------------------- |
-| `@suites/blackbox-discovery`                  | Domain types and pure executable helpers                   |
-| `@suites/blackbox-discovery/skills`           | `skillModule` contribution and `discoverySkill` descriptor |
-| `@suites/blackbox-discovery/skills/discovery` | Same descriptor for direct skill consumers                 |
+| Export                                                     | Contract                                                   |
+| ---------------------------------------------------------- | ---------------------------------------------------------- |
+| `@suites/blackbox-discovery`                               | Domain types and pure executable helpers                   |
+| `@suites/blackbox-discovery/skills`                        | `skillModule` contribution and `discoverySkill` descriptor |
+| `@suites/blackbox-discovery/skills/discovery`              | Same descriptor for direct skill consumers                 |
+| `@suites/blackbox-discovery/schema/infrastructure.v1.json` | JSON Schema for the static infrastructure inventory        |
 
 Consumers resolve content through `discoverySkill.source`, never by guessing
 package internals. The CLI loads `skillModule` only when the package is selected;

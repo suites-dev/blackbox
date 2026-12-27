@@ -217,6 +217,9 @@ importers:
 
   packages/blackbox:
     dependencies:
+      '@oclif/core':
+        specifier: ^5.1.0
+        version: 5.1.11
       '@suites/blackbox-catalog':
         specifier: workspace:*
         version: link:../catalog
@@ -374,6 +377,9 @@ importers:
       '@suites/blackbox-skills':
         specifier: workspace:*
         version: link:../skills
+      ajv:
+        specifier: 8.20.0
+        version: 8.20.0
     devDependencies:
       '@types/node':
         specifier: 'catalog:'

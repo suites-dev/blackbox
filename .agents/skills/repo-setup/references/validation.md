@@ -74,6 +74,13 @@ tests alone do not prove that the portable files were included in npm archives.
 scripts for the active Bash CI acceptance lane. Read the Capsule skill before
 running that lane because asset preparation resets local E2E state.
 
+For static infrastructure inventories, build the workspace first. The main
+package contributes `blackbox discovery validate` and composes the Discovery and
+Catalog APIs. Run `pnpm --filter @suites/blackbox-discovery test` for schema and
+relationship checks and `pnpm --filter @suites/blackbox test` for installed skill,
+file safety, CLI exit codes and catalog comparison. The packaged example has an
+unresolved input and must return exit 2. No static result verifies runtime health.
+
 For native Playwright configuration, fixtures, or reporting changes, use
 `pnpm test:e2e:playwright` with a disposable registry serving the candidate packages.
 The consumer journey verifies live progress ordering and retains `execution.txt`,
