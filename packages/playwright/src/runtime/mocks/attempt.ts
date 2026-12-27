@@ -1,4 +1,3 @@
-import { hasMocks, type MockSandboxHandle } from '@suites/blackbox-mocks/sandbox';
 import type { MockClient, MockJournal, Mocks } from '@suites/blackbox-mocks';
 
 /** Catalog names are resolved at runtime. Only Sandbox owns the lifetime of the clients. */
@@ -102,9 +101,3 @@ export function attemptMocks(mocks: Mocks) {
 }
 
 export type MockInteractions = Awaited<ReturnType<ReturnType<typeof attemptMocks>['capture']>>;
-
-export type AttemptMockFixtures = Partial<Readonly<Record<'mocks', ReturnType<typeof attemptMocks>>>>;
-
-export function mockFixtures(sandbox: MockSandboxHandle): AttemptMockFixtures {
-  return hasMocks(sandbox) ? { mocks: attemptMocks(sandbox.mocks) } : {};
-}
