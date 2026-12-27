@@ -10,29 +10,40 @@ import { createMocks, type Mocks } from './client.js';
 import { mockOverride, type MockBinding } from './sandbox/compose.js';
 
 const run = promisify(execFile);
-export type MockSandboxHandle = SandboxHandle | (SandboxHandle & {
-  readonly mockNames: readonly string[];
-  readonly mocks: Mocks;
-});
-export function hasMocks(handle: SandboxHandle): handle is Extract<MockSandboxHandle,{readonly mocks:Mocks}> {
+export type MockSandboxHandle =
+  | SandboxHandle
+  | (SandboxHandle & {
+      readonly mockNames: readonly string[];
+      readonly mocks: Mocks;
+    });
+export function hasMocks(
+  handle: SandboxHandle,
+): handle is Extract<MockSandboxHandle, { readonly mocks: Mocks }> {
   return 'mocks' in handle && 'mockNames' in handle;
 }
 
 async function controlOrigin(project: string, service: string) {
-  const { stdout } = await run('docker', [
-    'ps',
-    '--quiet',
-    '--no-trunc',
-    '--filter',
-    'label=com.docker.compose.project=' + project,
-    '--filter',
-    'label=com.docker.compose.service=' + service,
-  ]);
+  const { stdout } = await run(
+    'docker',
+    [
+      'ps',
+      '--quiet',
+      '--no-trunc',
+      '--filter',
+      'label=com.docker.compose.project=' + project,
+      '--filter',
+      'label=com.docker.compose.service=' + service,
+    ],
+    { timeout: 5000 },
+  );
   const id = stdout.trim();
-  if (!/^[a-f0-9]{64}$/u.test(id)) {throw new Error('Expected exactly one owned mock container');}
-  const port = await run('docker', ['port', id, '9090/tcp']);
-  if (!/^127\.0\.0\.1:\d+$/u.test(port.stdout.trim()))
-    {throw new Error('Mock control must be loopback-only');}
+  if (!/^[a-f0-9]{64}$/u.test(id)) {
+    throw new Error('Expected exactly one owned mock container');
+  }
+  const port = await run('docker', ['port', id, '9090/tcp'], { timeout: 5000 });
+  if (!/^127\.0\.0\.1:\d+$/u.test(port.stdout.trim())) {
+    throw new Error('Mock control must be loopback-only');
+  }
   return 'http://' + port.stdout.trim();
 }
 
@@ -59,7 +70,14 @@ export async function startMockSandbox(
   try {
     sandbox = await start({
       ...request,
-      sandbox: { ...input, composeFiles: [...input.composeFiles, file] },
+      sandbox: {
+      ...input,
+      composeFiles: [...input.composeFiles, file],
+      serviceSelection:{
+        ...input.serviceSelection,
+        preparationServices:peers.map(({service})=>service),
+      },
+      },
     });
   } catch (error) {
     await rm(path, { force: true });
@@ -80,16 +98,21 @@ export async function startMockSandbox(
       mockNames,
       stop: async (options: Parameters<SandboxHandle['stop']>[0]) => {
         mocks.dispose();
-        const result = await stop(options);
-        await rm(path, { force: true });
-        return result;
+        try {
+          return await stop(options);
+        } finally {
+          await rm(path, { force: true });
+        }
       },
     });
     await Promise.all(mockNames.map((name) => mocks[name].calls()));
     return handle;
   } catch (error) {
-    await sandbox.stop({ reason: 'failed' });
-    await rm(path, { force: true });
+    try {
+      await sandbox.stop({ reason: 'failed' });
+    } finally {
+      await rm(path, { force: true });
+    }
     throw error;
   }
 }
