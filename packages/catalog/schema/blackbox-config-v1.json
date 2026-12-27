@@ -60,6 +60,20 @@
           "propertyNames": { "$ref": "#/$defs/identifier" },
           "additionalProperties": { "$ref": "#/$defs/participant" }
         },
+        "mocks": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": { "pattern": "^[a-z][a-z0-9-]{0,39}$" },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["participant", "environment"],
+            "properties": {
+              "participant": { "$ref": "#/$defs/identifier" },
+              "environment": { "type": "string", "pattern": "^[A-Z_][A-Z0-9_]*$" }
+            }
+          }
+        },
         "drivers": {
           "type": "object",
           "propertyNames": { "$ref": "#/$defs/identifier" },

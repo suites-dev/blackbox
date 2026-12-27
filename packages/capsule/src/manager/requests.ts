@@ -10,6 +10,7 @@ import type {
 } from '../protocol.js';
 import type { CapsuleProgressEmission } from '../progress/store.js';
 import { recordedError } from '../records.js';
+import { runMockRequest } from './mock-request.js';
 import { handleExec } from './exec-request.js';
 import { ManagerExecutionCoordinator } from './transport/execution.js';
 import { emitProgress } from './progress.js';
@@ -137,6 +138,15 @@ async function executeRequest(input: {
         } finally {
           execution.release();
         }
+        break;
+      }
+      case 'mock-request': {
+        const result = await runMockRequest(
+          input.manager,
+          input.bootstrap.projectDirectory,
+          request,
+        );
+        await sendResponse(socket, { kind: 'mock-response', requestId: request.requestId, result });
         break;
       }
       case 'stop-request':

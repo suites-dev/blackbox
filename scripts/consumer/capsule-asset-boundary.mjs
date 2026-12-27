@@ -24,6 +24,7 @@ export const packedPackages = [
   '@suites/blackbox-feature',
   '@suites/blackbox-inst-runtime-node',
   '@suites/blackbox-instrumentation',
+  '@suites/blackbox-mocks',
   '@suites/blackbox-otel-collector',
   '@suites/blackbox-playwright',
   '@suites/blackbox-report-server',

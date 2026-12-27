@@ -205,6 +205,18 @@ async function main() {
       env: { ...process.env, NPM_CONFIG_REGISTRY: registry, NPM_CONFIG_CACHE: npmCache },
     });
 
+    if (process.env.BLACKBOX_TEST_MOCKS === '1') {
+      const env = { ...process.env, NPM_CONFIG_REGISTRY: registry, NPM_CONFIG_CACHE: npmCache };
+      await execute(blackboxBin, ['mocks', 'install', '--runtime', 'node', '--json'], {
+        cwd: projectRoot,
+        env,
+      });
+      await execute(blackboxBin, ['skills', 'install', 'mocks', '--codex', '--json'], {
+        cwd: projectRoot,
+        env,
+      });
+    }
+
     await mkdir(artifactRoot, { recursive: true });
     await mkdir(driverDirectory, { recursive: true });
     const driverInstall = await installDrivers({

@@ -3,6 +3,7 @@ import type {
   BlackboxConfig,
   CatalogEntry,
   CatalogEntryKind,
+  CatalogMock,
   ObservationPolicy,
   Participant,
   Readiness,
@@ -30,11 +31,12 @@ interface SchemaCatalogEntryFields {
     readonly readiness: Readiness;
   };
   readonly participants: Readonly<Record<string, SchemaParticipant>>;
+
   readonly drivers: CatalogEntry['drivers'];
   readonly observation: ObservationPolicy;
 }
 
-type SchemaCatalogEntry = SchemaCatalogEntryFields;
+type SchemaCatalogEntry = SchemaCatalogEntryFields | (SchemaCatalogEntryFields & {readonly mocks:Readonly<Record<string, CatalogMock>>});
 
 interface SchemaBlackboxConfigFields {
   readonly schemaVersion: 1;
@@ -72,6 +74,7 @@ function decodeCatalogEntry(entry: SchemaCatalogEntry): CatalogEntry {
         decodeParticipant(participant),
       ]),
     ),
+    ...('mocks' in entry ? { mocks: entry.mocks } : {}),
     drivers: entry.drivers,
     observation: entry.observation,
   };
