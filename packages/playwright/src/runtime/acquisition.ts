@@ -22,12 +22,11 @@ import type {
   BlackboxTelemetry,
 } from '../types.js';
 import { createAttemptEffects } from '../effects/attempt-effects.js';
-import { mockFixtures, type AttemptMockFixtures } from './mocks/attempt.js';
 import { reported, type AttemptProgress } from '../reporting/events.js';
 import { verifyRequiredActivations } from './activation.js';
 import { resolveCollectorRuntime } from './collector-runtime.js';
 import { awaitReadiness } from './readiness.js';
-import { startAttemptSandbox } from './sandbox-start.js';
+import { mockFixtures, startAttemptSandbox, type AttemptMockFixtures } from './sandbox-start.js';
 import { createSandboxTelemetry, type TelemetryAuthorization } from './telemetry.js';
 import { publicTelemetry } from './telemetry-handle.js';
 
