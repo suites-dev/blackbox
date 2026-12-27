@@ -1,8 +1,8 @@
 import { hasMocks } from '@suites/blackbox-mocks/sandbox';
 import { loadMocks } from '@suites/blackbox-mocks';
 
-import type { MockRequest } from '../protocol.js';
-import type { RunningManager } from './runtime.js';
+import type { MockRequest } from '../../protocol.js';
+import type { RunningManager } from '../runtime.js';
 
 /** Resolve authored definitions here. The IPC caller never gets the private control endpoint. */
 export async function runMockRequest(

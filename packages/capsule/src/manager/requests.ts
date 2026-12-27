@@ -10,7 +10,7 @@ import type {
 } from '../protocol.js';
 import type { CapsuleProgressEmission } from '../progress/store.js';
 import { recordedError } from '../records.js';
-import { runMockRequest } from './mock-request.js';
+import { runMockRequest } from './mocks/request.js';
 import { handleExec } from './exec-request.js';
 import { ManagerExecutionCoordinator } from './transport/execution.js';
 import { emitProgress } from './progress.js';

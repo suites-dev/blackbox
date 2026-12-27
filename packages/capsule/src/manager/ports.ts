@@ -15,6 +15,8 @@ import {
   type CapsuleCollectorRuntimePort,
 } from './collector-runtime.js';
 
+export { startMockSandbox } from '@suites/blackbox-mocks/sandbox';
+
 export interface CapsuleCatalogPort {
   load(input: { readonly configFile: string }): Promise<LoadedCatalog>;
   resolve(input: {
