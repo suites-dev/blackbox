@@ -33,7 +33,7 @@ export async function startAttemptSandbox(input: {
     collectorRuntime,
     adapters: nodeRuntimeActivationAdapters,
   });
-  const request: Parameters<typeof startSandbox>[0] = {
+  const request = {
     sandbox: {
       sandboxId: input.executionId,
       projectDirectory: input.plan.projectDirectory,
@@ -61,7 +61,7 @@ export async function startAttemptSandbox(input: {
         },
       },
     },
-  };
+  } satisfies Parameters<typeof startSandbox>[0];
   const bindings = 'mocks' in input.plan ? input.plan.mocks : undefined;
   return startMockSandbox(request, bindings, (options) => input.ports.startSandbox(options));
 }

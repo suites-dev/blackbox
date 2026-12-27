@@ -1,4 +1,4 @@
-import type { BlackboxMocks } from './runtime/mocks.js';
+import type { BlackboxMocks } from './runtime/mocks/attempt.js';
 import type { BlackboxNativeStep, BlackboxStep } from './steps/types.js';
 import type { ClientRegistry, RegisteredClients } from './clients/types.js';
 import type { CatalogEntryKind } from '@suites/blackbox-catalog';

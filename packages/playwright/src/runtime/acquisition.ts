@@ -7,7 +7,6 @@ import {
   type CatalogSandboxInput,
   type LoadedCatalog,
 } from '@suites/blackbox-catalog';
-import { hasMocks } from '@suites/blackbox-mocks/sandbox';
 import {
   sandboxTelemetryStorageDirectory,
   startSandbox,
@@ -23,7 +22,7 @@ import type {
   BlackboxTelemetry,
 } from '../types.js';
 import { createAttemptEffects } from '../effects/attempt-effects.js';
-import { attemptMocks } from './mocks.js';
+import { mockFixtures, type AttemptMockFixtures } from './mocks/attempt.js';
 import { reported, type AttemptProgress } from '../reporting/events.js';
 import { verifyRequiredActivations } from './activation.js';
 import { resolveCollectorRuntime } from './collector-runtime.js';
@@ -42,8 +41,7 @@ export interface BlackboxAttemptInput extends Partial<
   readonly progress: AttemptProgress;
 }
 
-export interface RunningBlackboxAttempt {
-  readonly mocks?: ReturnType<typeof attemptMocks>;
+export interface RunningBlackboxAttempt extends AttemptMockFixtures {
   readonly sandbox: BlackboxSandbox;
   readonly telemetry: BlackboxTelemetry;
   readonly effects: BlackboxEffects;
@@ -245,7 +243,7 @@ export async function acquireBlackboxAttempt(
     });
     return {
       sandbox: publicSandbox,
-      ...(hasMocks(sandbox) ? { mocks: attemptMocks(sandbox.mocks) } : {}),
+      ...mockFixtures(sandbox),
       telemetry: exposedTelemetry,
       effects: ports.createEffects({ sessionId, executionId, telemetry: exposedTelemetry,
         storageDirectory: sandboxTelemetryStorageDirectory({ recordDirectory, sandboxId: executionId }),

@@ -17,7 +17,7 @@ const sources = {
   '.dockerignore': '../runtime/dockerignore',
   'package.json': '../runtime/package.json.template',
   'package-lock.json': '../runtime/package-lock.json.template',
-  'server.mjs': '../runtime/server.mjs',
+  'server.mjs': '../runtime/server.mjs.template',
   'definition.js': '../dist/definition.js',
 };
 

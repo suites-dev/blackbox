@@ -6,7 +6,7 @@ import {
   eventString,
   eventsOf,
   runPlaywright,
-} from '../testing/system-sandbox-harness/native-runner.js';
+} from '../../testing/system-sandbox-harness/native-runner.js';
 
 function specs(suite: JSONReportSuite): JSONReportSpec[] {
   return [...suite.specs, ...(suite.suites ?? []).flatMap(specs)];
@@ -50,9 +50,12 @@ it('keeps failed and retried mock evidence separate and rejects an unbound fixtu
   );
   const observed = {
     state: 'captured',
-    total: 1,
+    total: 2,
     omitted: 0,
-    calls: [{ sequence: 1, method: 'POST', path: '/[REDACTED]', status: 422, matched: false }],
+    calls: [
+      { sequence: 1, method: 'POST', path: '/[REDACTED]', status: 422, matched: true },
+      { sequence: 2, method: 'GET', path: '[unmatched]', status: 503, matched: false },
+    ],
   };
   for (const [retry, attempt] of attempts.entries()) {
     const executionId = starts[retry];

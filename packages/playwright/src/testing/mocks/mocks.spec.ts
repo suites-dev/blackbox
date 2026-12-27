@@ -2,8 +2,8 @@ import { expect } from '@playwright/test';
 import { createMocks, httpMock, type MockCall, type Mocks } from '@suites/blackbox-mocks';
 
 import { createBlackboxSystemTest } from '../../fixtures.js';
-import { attemptMocks } from '../../runtime/mocks.js';
-import { startRespondingAttempt, record } from './runtime.fixture.js';
+import { attemptMocks } from '../../runtime/mocks/attempt.js';
+import { startRespondingAttempt, record } from '../system-sandbox/runtime.fixture.js';
 
 const test = createBlackboxSystemTest({
   async start(input) {
@@ -35,6 +35,13 @@ const test = createBlackboxSystemTest({
           method: 'POST',
           path: '/private-value',
           status: 422,
+          matched: true,
+        });
+        calls.push({
+          sequence: calls.length + 1,
+          method: 'GET',
+          path: '[unmatched]',
+          status: 503,
           matched: false,
         });
         return Promise.resolve();
