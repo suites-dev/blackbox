@@ -50,14 +50,15 @@ export async function awaitReadiness(
       const response = await fetch(url, {
         redirect: 'manual',
         signal: AbortSignal.timeout(
-          Math.min(2_000, Math.max(1, Math.ceil(deadline - performance.now()))),
+          // Ordinary starts bound each in-flight probe separately from their retry window.
+          localOnly ? Math.min(2_000, Math.max(1, Math.ceil(deadline - performance.now()))) : 2_000,
         ),
         headers: { 'user-agent': READINESS_USER_AGENT },
       });
       if (response.body !== null) {
         await response.body.cancel();
       }
-      if (response.ok && performance.now() < deadline) {
+      if (response.ok && (!localOnly || performance.now() < deadline)) {
         return;
       }
       lastError = new Error(`Readiness returned HTTP ${response.status}`);

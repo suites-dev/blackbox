@@ -23,10 +23,10 @@ report bind that session to the reviewed inputs. Multiple services and runtime d
 edges are blocked. A pass covers only the sampled liveness and health contract.
 
 **Startup compatibility.** All Capsule starts now require the readiness path to stay
-on the acquired origin and return a direct successful response within the configured
-deadline. A catalog relying on a redirect or a different host must point to a direct
-readiness endpoint on the acquired service. The stricter loopback and response body
-requirements apply only to `capsule verify`.
+on the acquired origin and return a direct successful response. Ordinary starts keep their
+existing two-second per-probe cap. A catalog relying on a redirect or a different host must point to a direct
+readiness endpoint on the acquired service. The stricter startup deadline, loopback and
+response body requirements apply only to `capsule verify`.
 
 ## Agent skill
 

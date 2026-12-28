@@ -38,6 +38,23 @@ it('keeps ordinary Capsule readiness on its own origin and preserves the last re
   expect(requests).toEqual(['/health']);
 });
 
+it('enforces the verification startup deadline while preserving ordinary in-flight probe semantics', async (context) => {
+  const { entrypoint, requests } = await listener(context, (_req, res) => {
+    const response = setTimeout(() => {
+      res.writeHead(204).end();
+    }, 300);
+    res.on('close', () => {
+      clearTimeout(response);
+    });
+  });
+  const input = { entrypoint, path: '/health', timeoutMs: 150 };
+  await awaitReadiness(input);
+  await expect(awaitReadiness(input, true)).rejects.toThrow(
+    'Readiness did not succeed within 150ms',
+  );
+  expect(requests).toEqual(['/health', '/health']);
+});
+
 it.for([
   [200, '{"status":"degraded"}', 'unexpected-body'],
   [200, '{"status":"ready","private":"' + secret + '"}', 'unexpected-body'],
