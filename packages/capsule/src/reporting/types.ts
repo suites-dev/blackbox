@@ -1,4 +1,4 @@
-import type { VerificationReceipt } from '../verification/runtime/types.js';
+import type { CapsuleMockEvidence } from '../model/mock-history.js';
 import type { CapsuleActivityReport } from '../model/execution/activity.js';
 import type {
   CapsuleAvailability,
@@ -165,10 +165,7 @@ export type CapsuleReportObservationPolicy =
  * The report's operational body. Reports written before the causal fields existed lack
  * them; a reader must accept those.
  */
-export type CapsuleReportBody =
-  | CapsuleReportBodyFields
-  | (CapsuleReportBodyFields & { readonly verification: VerificationReceipt });
-interface CapsuleReportBodyFields {
+export interface CapsuleReportBody extends CapsuleMockEvidence {
   readonly schemaVersion: 1;
   readonly kind: 'capsule-operational-report';
   /** When this snapshot was written; absent from reports written before it was recorded. */
@@ -214,8 +211,7 @@ export type CapsuleReportDocument = CapsuleReportBody & CapsuleReportCausality;
 /** Presentation-neutral data safe for a standalone HTML renderer. */
 export type CapsuleHtmlReportData = CapsuleReportDocument;
 
-export type CapsuleReportArtifact =
-  'session' | 'activities' | 'progress' | 'observations' | 'verification';
+export type CapsuleReportArtifact = 'session' | 'activities' | 'progress' | 'observations';
 
 export type CapsuleReportResult =
   | { readonly kind: 'capsule-report'; readonly document: CapsuleReportDocument }
@@ -227,10 +223,7 @@ export type CapsuleReportResult =
       readonly error: CapsuleRecordedError;
     };
 
-export type CapsuleReportProjectionInput =
-  | CapsuleReportProjectionInputFields
-  | (CapsuleReportProjectionInputFields & { readonly verification: VerificationReceipt });
-interface CapsuleReportProjectionInputFields {
+export interface CapsuleReportProjectionInput {
   readonly generatedAt: string;
   readonly record: CapsuleSessionRecord;
   readonly activities: readonly CapsuleActivityReport[];

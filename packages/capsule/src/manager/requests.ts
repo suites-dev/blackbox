@@ -9,7 +9,9 @@ import type {
   CapsuleManagerRequest,
 } from '../protocol.js';
 import type { CapsuleProgressEmission } from '../progress/store.js';
-import { recordedError } from '../persistence/recorded-error.js';
+import { recordedError } from '../records.js';
+import { runMockRequest } from './mocks/request.js';
+import { observeMocks, sampleMocks } from './mocks/observation.js';
 import { handleExec } from './exec-request.js';
 import { ManagerExecutionCoordinator } from './transport/execution.js';
 import { emitProgress } from './progress.js';
@@ -40,9 +42,10 @@ async function handleStop(input: {
   readonly bootstrap: CapsuleManagerBootstrap;
   readonly manager: RunningManager;
 }): Promise<void> {
+  const mocks = await sampleMocks(input.manager);
   input.manager.record = await persist(
     input.bootstrap.projectDirectory,
-    transition(input.manager.record, 'stopping'),
+    transition(input.manager.record, 'stopping', mocks !== null ? { mocks } : {}),
   );
   await recordStop(input.bootstrap, {
     kind: 'capsule-stop-requested',
@@ -133,10 +136,20 @@ async function executeRequest(input: {
             bootstrap: input.bootstrap,
             manager: input.manager,
             interaction: execution.interaction,
+            sampleDependencies: () => observeMocks(input.manager, input.bootstrap.projectDirectory),
           });
         } finally {
           execution.release();
         }
+        break;
+      }
+      case 'mock-request': {
+        const result = await runMockRequest(
+          input.manager,
+          input.bootstrap.projectDirectory,
+          request,
+        );
+        await sendResponse(socket, { kind: 'mock-response', requestId: request.requestId, result });
         break;
       }
       case 'stop-request':
