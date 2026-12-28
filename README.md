@@ -395,4 +395,5 @@ Start with [coding-agent onboarding](#let-your-coding-agent-run-blackbox), or ex
 ## License
 
 Blackbox is distributed under the [Mozilla Public License 2.0](LICENSE).
-See [NOTICE](NOTICE) for earlier Apache-licensed contributions and third-party notices.
+See [NOTICE](NOTICE) for attribution. Earlier Apache-licensed contributions retain their
+[license](legal/LICENSE-APACHE-2.0) and [notice](legal/NOTICE-APACHE-2.0).

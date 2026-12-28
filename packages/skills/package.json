@@ -8,8 +8,8 @@
     "README.md",
     "LICENSE",
     "NOTICE",
-    "LICENSE-APACHE-2.0",
-    "NOTICE-APACHE-2.0"
+    "legal/LICENSE-APACHE-2.0",
+    "legal/NOTICE-APACHE-2.0"
   ],
   "types": "./dist/index.d.ts",
   "exports": {
