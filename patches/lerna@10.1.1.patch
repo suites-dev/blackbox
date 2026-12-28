@@ -1,0 +1,60 @@
+diff --git a/dist/chunk-UGJSFHGX.js b/dist/chunk-UGJSFHGX.js
+--- a/dist/chunk-UGJSFHGX.js
++++ b/dist/chunk-UGJSFHGX.js
+@@ -14,4 +14,3 @@
+ import pacote from "pacote";
+ import path3 from "path";
+ import { URL } from "url";
+-import initPackageJson from "init-package-json";
+@@ -55,6 +54,9 @@
+   return new CreateCommand(argv);
+ }
+ var CreateCommand = class extends Command {
++  constructor() {
++    throw new ValidationError("EDISABLED", "lerna create is disabled in this workspace");
++  }
+   initialize() {
+     this._pkgByName = new Map(
+       Object.values(this.projectGraph.nodes).filter((n) => !!n.package).map((n) => [n.package.name, n])
+@@ -149,29 +151,6 @@
+       `Location "${pkgLocation}" is not configured as a workspace directory.`
+     );
+   }
+-  async execute() {
+-    await fs3.mkdirp(this.libDir);
+-    await fs3.mkdirp(this.testDir);
+-    await Promise.all([this.writeReadme(), this.writeLibFile(), this.writeTestFile()]);
+-    if (this.binFileName) {
+-      await fs3.mkdirp(this.binDir);
+-      await Promise.all([this.writeBinFile(), this.writeCliFile(), this.writeCliTest()]);
+-    }
+-    const data = await initPackageJson(this.targetDir, LERNA_MODULE_DATA, this.conf);
+-    if (this.options.esModule) {
+-      this.logger.notice(
+-        "\u2714",
+-        dedent`
+-              Ensure '${path3.relative(".", this.pkgsDir)}/*/${this.outDir}' has been added to ./.gitignore
+-              Ensure rollup or babel build scripts are in the root
+-            `
+-      );
+-    }
+-    this.logger.success(
+-      "create",
+-      `New package ${data.name} created at ./${path3.relative(".", this.targetDir)}`
+-    );
+-  }
+   gitConfig(prop) {
+     return execSync("git", ["config", "--get", prop], this.execOpts);
+   }
+diff --git a/dist/chunk-WSSPFVDQ.js b/dist/chunk-WSSPFVDQ.js
+--- a/dist/chunk-WSSPFVDQ.js
++++ b/dist/chunk-WSSPFVDQ.js
+@@ -1,7 +1,7 @@
+ // libs/commands/create/src/command.ts
+ var command = {
+   command: "create <name> [loc]",
+-  describe: "Create a new lerna-managed package",
++  describe: "Disabled in this workspace",
+   builder(yargs) {
+     yargs.positional("name", {
+       describe: "The package name (including scope), which must be locally unique _and_ publicly available",
