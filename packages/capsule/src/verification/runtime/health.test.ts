@@ -22,6 +22,22 @@ it('does not follow redirects at startup or during verification', async (context
   expect(new Set(requests)).toEqual(new Set(['/health']));
 });
 
+it('keeps ordinary Capsule readiness on its own origin and preserves the last redirect cause', async (context) => {
+  const { entrypoint, requests } = await listener(context, (_req, res) => {
+    res.writeHead(307, { location: '/unexpected' }).end();
+  });
+  await expect(
+    awaitReadiness({ entrypoint, path: '//outside.invalid/health', timeoutMs: 150 }),
+  ).rejects.toThrow('acquired entrypoint');
+  expect(requests).toEqual([]);
+  await expect(
+    awaitReadiness({ entrypoint, path: '/health', timeoutMs: 150 }),
+  ).rejects.toMatchObject({
+    cause: { message: 'Readiness returned HTTP 307' },
+  });
+  expect(requests).toEqual(['/health']);
+});
+
 it.for([
   [200, '{"status":"degraded"}', 'unexpected-body'],
   [200, '{"status":"ready","private":"' + secret + '"}', 'unexpected-body'],

@@ -109,6 +109,10 @@ test('binds all four documents, resolves a logical ID to a service and generates
   const first = await preflight(f.request, signal);
   const second = await preflight(f.request, signal);
   assert.deepEqual(first.requirements, requirements);
+  assert.equal(Reflect.set(first.requirements.health.expect.json, 'status', 'tampered'), false);
+  assert.equal(Reflect.set(first.requirements.health, 'expect', {}), false);
+  assert.equal(Reflect.set(first.requirements, 'health', {}), false);
+  assert.deepEqual(first.requirements, requirements);
   assert.equal(first.service, 'payment-mock');
   assert.equal(first.catalogParticipant, 'api');
   assert.match(first.environment.FIXTURE_CONTROL_TOKEN, /^[a-f0-9]{64}$/u);

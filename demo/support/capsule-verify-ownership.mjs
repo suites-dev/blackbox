@@ -132,7 +132,7 @@ export function stopOwned(live, child) {
   assert.equal(record.state, 'running');
   assert.equal(record.containers[0].containerId, live.containerId);
   assert.ok(inspect(live) === tokens.get(live.sessionId));
-  assert.equal(docker('container', 'stop', '--time', '2', live.containerId), live.containerId);
+  assert.equal(docker('container', 'stop', '--timeout', '2', live.containerId), live.containerId);
 }
 
 export function assertRedacted(text) {

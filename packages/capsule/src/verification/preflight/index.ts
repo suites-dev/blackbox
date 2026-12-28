@@ -113,6 +113,11 @@ export async function preflight(
   if (!valid(requirements)) {
     throw new VerificationPrecondition('invalid', 'invalid-requirements');
   }
+  // Keep the expectation and its digest bound together across asynchronous probes.
+  Object.freeze(requirements.health.expect.json);
+  Object.freeze(requirements.health.expect);
+  Object.freeze(requirements.health);
+  Object.freeze(requirements);
   requireScope(requirements.entryId === request.entry, 'entry-mismatch');
   const source = await document(
     projectDirectory,

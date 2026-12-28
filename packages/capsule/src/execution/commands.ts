@@ -64,9 +64,12 @@ export async function awaitReadiness(
     } catch (error) {
       lastError = asError(error);
     }
-    await new Promise((resolve) =>
-      setTimeout(resolve, Math.min(retryMs, Math.max(0, deadline - performance.now()))),
-    );
+    // A timer rounded down to the remaining budget can wake just before expiry.
+    // Do not start a final sub-millisecond retry and overwrite the HTTP cause.
+    if (performance.now() + retryMs >= deadline) {
+      break;
+    }
+    await new Promise((resolve) => setTimeout(resolve, retryMs));
     retryMs = Math.min(retryMs * 2, MAX_READINESS_RETRY_MS);
   }
   throw new Error(`Readiness did not succeed within ${input.timeoutMs}ms`, { cause: lastError });
