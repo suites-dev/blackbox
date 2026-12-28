@@ -3,6 +3,7 @@ import { lstat, mkdir, mkdtemp, open, realpath, unlink, writeFile } from 'node:f
 import { join } from 'node:path';
 import { readCapsuleRecord, type CapsuleSessionRecord } from '../../records.js';
 import { validateVerificationReceipt, type VerificationReceipt } from '../runtime/types.js';
+import { cleanupAgrees } from './link.js';
 import { verificationHtml } from './html.js';
 
 function assertOwnership(receipt: VerificationReceipt, record: CapsuleSessionRecord): void {
@@ -10,8 +11,7 @@ function assertOwnership(receipt: VerificationReceipt, record: CapsuleSessionRec
     receipt.sessionId !== record.sessionId ||
     receipt.entryId !== record.system ||
     Date.parse(receipt.checkedAt) < Date.parse(record.admittedAt) ||
-    (receipt.verdict === 'passed' &&
-      (record.state !== 'stopped' || record.cleanup.kind !== 'complete'))
+    !cleanupAgrees(receipt, record.state, record.cleanup.kind)
   ) {
     throw new Error('Verification conflicts with the retained Capsule session.');
   }

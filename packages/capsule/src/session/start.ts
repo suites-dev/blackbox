@@ -143,11 +143,14 @@ async function launchAdmitted(
   return manager;
 }
 
+/** Compatibility placeholder for failures before a session record was reserved. */
+export const UNADMITTED_SESSION = 'unadmitted-capsule';
+
 export async function startCapsule(
   input: CapsuleStartInput,
   localOnly = false,
 ): Promise<CapsuleStartResult> {
-  let sessionId = 'unadmitted-capsule';
+  let sessionId: string = UNADMITTED_SESSION;
   try {
     const projectDirectory = await canonicalProjectDirectory(input.projectDirectory);
     const record = await reserveCapsuleRecord({

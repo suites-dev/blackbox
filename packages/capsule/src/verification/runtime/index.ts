@@ -8,7 +8,7 @@ import {
   type CapsuleSessionSelector,
 } from '../../records.js';
 import { stopCapsule } from '../../session/operations.js';
-import { startCapsule } from '../../session/start.js';
+import { startCapsule, UNADMITTED_SESSION } from '../../session/start.js';
 import { validateSessionId } from '../../session/validation.js';
 import type { VerificationInput } from '../plan.js';
 import { probeHealth } from './health.js';
@@ -117,7 +117,7 @@ async function release(
 }
 
 async function acquire(input: VerificationInput, runtime: Runtime) {
-  return runtime.start(
+  const result = await runtime.start(
     {
       projectDirectory: input.projectDirectory,
       systemId: input.requirements.entryId,
@@ -129,6 +129,14 @@ async function acquire(input: VerificationInput, runtime: Runtime) {
     },
     true,
   );
+  if (result.sessionId === UNADMITTED_SESSION) {
+    return { sessionId: null, started: null };
+  }
+  validateSessionId(result.sessionId);
+  return {
+    sessionId: result.sessionId,
+    started: result.kind === 'capsule-started' ? result : null,
+  };
 }
 
 function initialChecks(): Checks {
@@ -147,12 +155,9 @@ export async function verifyCapsuleEnvironment(
   let checks: Checks = initialChecks();
   try {
     if (!signal.aborted) {
-      const result = await acquire(input, runtime);
-      validateSessionId(result.sessionId);
-      sessionId = result.sessionId;
-      if (result.kind === 'capsule-started') {
-        started = result;
-        checks = await measure(input, result, runtime);
+      ({ sessionId, started } = await acquire(input, runtime));
+      if (started !== null) {
+        checks = await measure(input, started, runtime);
       }
     }
   } catch {

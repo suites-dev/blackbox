@@ -142,3 +142,43 @@ describe('verification report integrity', () => {
     expect(validate({ ...receipt, cleanup: 'failed' as const })).toBe(false);
   });
 });
+
+it('rejects verified cleanup for a failed probe when the linked session is active or cleanup is incomplete', async () => {
+  const verification = verificationReceipt(identity, {
+    ...measurements,
+    health: 'unexpected-body',
+  });
+  const root = await mkdtemp(join(tmpdir(), 'verification-cleanup-'));
+  try {
+    const active = retainedRecord(root);
+    await admitCapsuleRecord({ projectDirectory: root, record: active });
+    await expect(retainVerificationReport(root, verification)).rejects.toThrow(/conflicts/);
+    const body = { ...report(), verification };
+    expect(() =>
+      renderCapsuleHtml({
+        report: { ...body, lifecycle: { kind: 'running', retainedState: 'running' } },
+      }),
+    ).toThrow(/conflicts/);
+    expect(() =>
+      renderCapsuleHtml({ report: { ...body, cleanup: { kind: 'not-attempted' } } }),
+    ).toThrow(/conflicts/);
+    expect(() => renderCapsuleHtml({ report: body })).not.toThrow();
+    const startup = verificationReceipt(identity, {
+      ...measurements,
+      acquisition: 'start-failed',
+      liveness: 'not-probed',
+      health: 'not-probed',
+    });
+    expect(() =>
+      renderCapsuleHtml({
+        report: {
+          ...body,
+          verification: startup,
+          lifecycle: { kind: 'failed', retainedState: 'start-failed' },
+        },
+      }),
+    ).not.toThrow();
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});

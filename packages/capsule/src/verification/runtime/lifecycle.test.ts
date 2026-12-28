@@ -1,3 +1,8 @@
+import { mkdtemp, readFile, realpath, rm } from 'node:fs/promises';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { startCapsule } from '../../session/start.js';
+import { retainVerificationReport } from '../report/index.js';
 import { expect, it } from 'vitest';
 
 import { verifyCapsuleEnvironment } from './index.js';
@@ -222,4 +227,27 @@ it('a failed stop cannot pass even if the session record and Docker snapshot loo
   });
   expect(JSON.stringify(result)).not.toContain(secret);
   expect(validateVerificationReceipt(result)).toBe(true);
+});
+
+it('retains a real pre-admission startup failure without targeting a placeholder session', async (context) => {
+  const { input, runtime } = await fixture(context);
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'verification-reservation-')));
+  context.onTestFinished(() => rm(root, { recursive: true, force: true }));
+  // The catalog was removed after preflight. The project still accepts attempt reports.
+  runtime.start.mockImplementationOnce(startCapsule);
+  const outcome = await verifyCapsuleEnvironment({ ...input, projectDirectory: root }, runtime);
+  expect(runtime.start).toHaveBeenCalledOnce();
+  expect(outcome).toMatchObject({
+    verdict: 'failed',
+    sessionId: null,
+    cleanup: 'not-started',
+    diagnostics: ['start-failed', 'not-probed'],
+  });
+  expect(runtime.stop).not.toHaveBeenCalled();
+  expect(runtime.read).not.toHaveBeenCalled();
+  expect(runtime.inspect).not.toHaveBeenCalled();
+  const paths = await retainVerificationReport(root, outcome);
+  expect(paths.json.startsWith(join(root, '.blackbox', 'verification', 'attempt-'))).toBe(true);
+  expect(JSON.parse(await readFile(paths.json, 'utf8'))).toEqual(outcome);
+  expect(await readFile(paths.html, 'utf8')).toContain('not admitted');
 });
