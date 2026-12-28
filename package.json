@@ -38,6 +38,8 @@
   "pnpm": {
     "overrides": {
       "@grpc/grpc-js": "1.14.5",
+      "@npmcli/run-script@10.0.3>node-gyp": "13.2.0",
+      "@npmcli/run-script@11.0.0>node-gyp": "13.2.0",
       "@nx/devkit": "23.3.1",
       "@protobufjs/utf8": "1.1.1",
       "axios": "1.20.0",
@@ -48,26 +50,33 @@
       "browserslist": "4.28.7",
       "fast-uri": "3.1.9",
       "follow-redirects": "1.16.2",
-      "glob": "14.0.2",
+      "glob": "14.0.6",
       "handlebars": "4.7.10",
       "ip-address": "10.7.4",
       "js-yaml": "4.3.2",
-      "minimatch": "11.0.1",
+      "lerna@10.1.1>init-package-json": "-",
+      "lerna@10.1.1>semver": "7.8.6",
+      "lerna@10.1.1>tar": "8.2.3",
+      "minimatch": "11.0.10",
       "nanoid@3": "3.3.18",
       "nx": "23.3.1",
+      "nx@23.3.1>semver": "7.8.6",
       "pacote": "21.5.1",
-      "postcss-selector-parser": "7.1.6",
-      "protobufjs": "7.6.5",
+      "pacote@21.5.1>tar": "8.2.3",
+      "postcss-selector-parser": "7.1.8",
+      "protobufjs": "7.6.6",
       "smol-toml": "1.9.0",
       "source-map-js": "1.2.2",
       "tmp": "0.2.7",
       "undici": "6.29.1",
       "uuid": "11.1.1",
-      "vite": "7.3.7"
+      "vite": "7.3.8"
     },
     "patchedDependencies": {
-      "http-cache-semantics@4.2.0": "patches/http-cache-semantics@4.2.0.patch",
-      "eslint-plugin-import-x@4.16.2": "patches/eslint-plugin-import-x@4.16.2.patch"
+      "http-cache-semantics@4.3.0": "patches/http-cache-semantics@4.3.0.patch",
+      "eslint-plugin-import-x@4.16.2": "patches/eslint-plugin-import-x@4.16.2.patch",
+      "lerna@10.1.1": "patches/lerna@10.1.1.patch",
+      "pacote@21.5.1": "patches/pacote@21.5.1.patch"
     }
   },
   "devDependencies": {
@@ -99,7 +108,7 @@
     "prettier": "catalog:",
     "typescript": "catalog:",
     "typescript-eslint": "catalog:",
-    "vite": "7.3.7",
+    "vite": "7.3.8",
     "vitest": "catalog:"
   },
   "lint-staged": {
