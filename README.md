@@ -7,6 +7,10 @@
 **A system testing framework for executable specifications and runtime verification, built for developers and coding
 agents.**
 
+> [!NOTE]
+> **Blackbox is under active development.** APIs, command names, and report formats may change
+> before the stable release.
+
 Blackbox turns accepted specifications into repeatable verification against real applications and subsystems. Coding
 agents can execute the specified behavior, inspect what happened, investigate failures, repair the implementation, and
 rerun against the same accepted expectations.
@@ -383,8 +387,7 @@ implementation changes can also use `feature change check` against their chosen 
 
 ## Alpha and next steps
 
-Blackbox is under active development. The executable Feature workflow described here is upcoming. APIs, command names,
-and report formats may change before the stable release.
+The executable Feature workflow described here is upcoming.
 
 Start with [coding-agent onboarding](#let-your-coding-agent-run-blackbox), or explore the guides below.
 
