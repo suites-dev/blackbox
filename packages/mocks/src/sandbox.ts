@@ -5,8 +5,9 @@ import { promisify } from 'node:util';
 
 import type { SandboxHandle, SandboxStartInput, startSandbox } from '@suites/blackbox-sandbox';
 
-import { createMocks, type Mocks } from './client.js';
+import { connectMocks, httpControl, type Mocks } from './client.js';
 import { mockOverride, type MockBinding } from './sandbox/compose.js';
+import { privateControl } from './sandbox/private-control.js';
 import { writeOverlay } from './sandbox/overlay.js';
 
 const run = promisify(execFile);
@@ -22,7 +23,7 @@ export function hasMocks(
   return 'mocks' in handle && 'mockNames' in handle;
 }
 
-async function controlOrigin(project: string, service: string) {
+async function ownedPeer(project: string, service: string) {
   const { stdout } = await run(
     'docker',
     [
@@ -40,6 +41,10 @@ async function controlOrigin(project: string, service: string) {
   if (!/^[a-f0-9]{64}$/u.test(id)) {
     throw new Error('Expected exactly one owned mock container');
   }
+  return id;
+}
+
+async function controlOrigin(id: string) {
   const port = await run('docker', ['port', id, '9090/tcp'], { timeout: 5000 });
   if (!/^127\.0\.0\.1:\d+$/u.test(port.stdout.trim())) {
     throw new Error('Mock control must be loopback-only');
@@ -62,8 +67,8 @@ export async function startMockSandbox(
     service: 'bb-mock-' + name,
     token: randomBytes(32).toString('hex'),
   }));
-  const overlay = await mockOverride(input, peers);
-  const { file, path } = await writeOverlay(input.projectDirectory, overlay);
+  const { services, privatePeers } = await mockOverride(input, peers);
+  const { file, path } = await writeOverlay(input.projectDirectory, { services });
   let sandbox: SandboxHandle;
   try {
     sandbox = await start({
@@ -84,12 +89,15 @@ export async function startMockSandbox(
   const stop = sandbox.stop.bind(sandbox);
   try {
     const endpoints = await Promise.all(
-      peers.map(
-        async ({ name, token, service }) =>
-          [name, { origin: await controlOrigin(sandbox.projectName, service), token }] as const,
-      ),
+      peers.map(async ({ name, token, service }) => {
+        const id = await ownedPeer(sandbox.projectName, service);
+        const control = privatePeers.has(service)
+          ? privateControl({ id, name, token })
+          : httpControl({ origin: await controlOrigin(id), token });
+        return [name, control] as const;
+      }),
     );
-    const mocks = createMocks(Object.fromEntries(endpoints));
+    const mocks = connectMocks(Object.fromEntries(endpoints));
     const mockNames = Object.freeze(Object.keys(bindings));
     const handle = Object.assign(sandbox, {
       mocks,
