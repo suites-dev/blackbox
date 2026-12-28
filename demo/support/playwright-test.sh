@@ -108,8 +108,14 @@ mkdir -p "$CONSUMER_ROOT/.blackbox/catalog" "$CONSUMER_ROOT/.blackbox/drivers"
 mkdir -p "$CONSUMER_ROOT/.blackbox/clients"
 mkdir -p "$CONSUMER_ROOT/tests/playwright"
 mkdir -p "$CONSUMER_ROOT/tests/playwright-features"
+mkdir -p "$CONSUMER_ROOT/tests/playwright-assertions"
+mkdir -p "$CONSUMER_ROOT/tests/playwright-lifecycle"
 mkdir -p "$CONSUMER_ROOT/reporters"
 cp "$E2E_ROOT/blackbox.config.yaml" "$CONSUMER_ROOT/blackbox.config.yaml"
+cp "$E2E_ROOT/blackbox-payment.yaml" "$E2E_ROOT/playwright-payment.config.ts" "$CONSUMER_ROOT/"
+cp -R "$E2E_ROOT/tests/playwright-payment" "$CONSUMER_ROOT/tests/"
+cp "$SCRIPT_DIR/playwright-payment-example.mjs" "$CONSUMER_ROOT/"
+cp "$SCRIPT_DIR/playwright-payment.mjs" "$SCRIPT_DIR/playwright-payment-proof.mjs" "$SCRIPT_DIR/playwright-payment-cleanup.mjs" "$CONSUMER_ROOT/"
 cp "$E2E_ROOT/.blackbox/catalog/"*.yml "$CONSUMER_ROOT/.blackbox/catalog/"
 cp "$E2E_ROOT/.blackbox/drivers/"*.mjs "$CONSUMER_ROOT/.blackbox/drivers/"
 cp "$E2E_ROOT/.blackbox/clients/"*.ts "$CONSUMER_ROOT/.blackbox/clients/"
@@ -125,10 +131,18 @@ NPM_CONFIG_CACHE="$ASSET_ROOT/npm-cache" \
 cp -R "$E2E_ROOT/sut" "$CONSUMER_ROOT/sut"
 cp "$E2E_ROOT/playwright.config.ts" "$CONSUMER_ROOT/playwright.config.ts"
 cp "$E2E_ROOT/playwright-features.config.ts" "$CONSUMER_ROOT/playwright-features.config.ts"
+cp "$E2E_ROOT/playwright-assertions.config.ts" "$CONSUMER_ROOT/playwright-assertions.config.ts"
+cp "$E2E_ROOT/playwright-lifecycle.config.ts" "$CONSUMER_ROOT/playwright-lifecycle.config.ts"
 cp "$E2E_ROOT/reporters/"*.ts "$CONSUMER_ROOT/reporters/"
 cp "$E2E_ROOT/tests/playwright/"*.ts "$CONSUMER_ROOT/tests/playwright/"
 cp "$E2E_ROOT/tests/playwright-features/"*.ts "$CONSUMER_ROOT/tests/playwright-features/"
 cp "$E2E_ROOT/tests/playwright-features/"*.golden "$CONSUMER_ROOT/tests/playwright-features/"
+cp "$E2E_ROOT/tests/playwright-assertions/"*.ts "$CONSUMER_ROOT/tests/playwright-assertions/"
+cp -R "$E2E_ROOT/tests/playwright-lifecycle/." "$CONSUMER_ROOT/tests/playwright-lifecycle/"
+cp "$SCRIPT_DIR/playwright-lifecycle-proof.mjs" "$CONSUMER_ROOT/playwright-lifecycle-proof.mjs"
+cp "$SCRIPT_DIR/playwright-lifecycle-report.mjs" "$CONSUMER_ROOT/playwright-lifecycle-report.mjs"
+cp "$SCRIPT_DIR/playwright-lifecycle-durable.mjs" "$CONSUMER_ROOT/playwright-lifecycle-durable.mjs"
+cp "$SCRIPT_DIR/"playwright-assertions*.mjs "$CONSUMER_ROOT/"
 cp "$SCRIPT_DIR/"playwright-features*.mjs "$CONSUMER_ROOT/"
 cp "$SCRIPT_DIR/playwright-boundary.mjs" "$CONSUMER_ROOT/playwright-boundary.mjs"
 cp "$SCRIPT_DIR/playwright-evidence.mjs" "$CONSUMER_ROOT/playwright-evidence.mjs"
@@ -146,6 +160,7 @@ done
 cp "$REPO_ROOT/packages/playwright/tests/effects/"{support,golden}.ts "$EFFECTS_ROOT/tests/"
 cp "$E2E_ROOT/playwright-effects.config.ts" "$CONSUMER_ROOT/playwright-effects.config.ts"
 cp "$SCRIPT_DIR/playwright-effects-proof.mjs" "$CONSUMER_ROOT/playwright-effects-proof.mjs"
+cp "$SCRIPT_DIR/playwright-effects-proof-emissions.mjs" "$CONSUMER_ROOT/playwright-effects-proof-emissions.mjs"
 cp "$SCRIPT_DIR/playwright-effects-proof-run.mjs" "$CONSUMER_ROOT/playwright-effects-proof-run.mjs"
 
 cd "$CONSUMER_ROOT"
@@ -156,6 +171,7 @@ NPM_CONFIG_CACHE="$ASSET_ROOT/npm-cache" \
 test -s "$CONSUMER_ROOT/.blackbox/instrumentation/instrumentation.js"
 test -d "$CONSUMER_ROOT/.blackbox/instrumentation/node_modules"
 cp -R "$CONSUMER_ROOT/.blackbox/instrumentation" "$EFFECTS_ROOT/.blackbox/"
+node "$CONSUMER_ROOT/playwright-payment-example.mjs" | tee "$RUN_RESULT_ROOT/payment-example-check.txt"
 
 "$BLACKBOX_BIN" catalog validate --json >"$RUN_RESULT_ROOT/catalog-validate.json"
 jq -e '.ok == true' "$RUN_RESULT_ROOT/catalog-validate.json" >/dev/null
@@ -194,6 +210,9 @@ node "$CONSUMER_ROOT/playwright-verify.mjs" >"$RUN_RESULT_ROOT/receipt.json"
 
 # Effects cases run against the same packed packages and transport their reports,
 # snapshots and physical Sandbox records through the existing evidence archive.
+mkdir -p "$RUN_RESULT_ROOT/effects"
+cp "$EFFECTS_ROOT/tests/goldens/request-observations.yaml" \
+  "$RUN_RESULT_ROOT/effects/request-observations.expected.yaml"
 BLACKBOX_E2E_RESULTS_ROOT="$RUN_RESULT_ROOT" \
   "$PLAYWRIGHT_BIN" test --config "$CONSUMER_ROOT/playwright-effects.config.ts" \
     --list --reporter=line >"$RUN_RESULT_ROOT/effects-discovery.txt"
@@ -204,13 +223,35 @@ BLACKBOX_E2E_RESULTS_ROOT="$RUN_RESULT_ROOT" \
 recover_sandboxes
 node "$CONSUMER_ROOT/playwright-effects-proof-run.mjs" >"$RUN_RESULT_ROOT/effects-receipt.json"
 test -s "$RUN_RESULT_ROOT/effects-receipt.json"
-jq -e '.kind == "playwright-effects-proof" and .attempts == 8 and (.sandboxes | length) == 8' \
+jq -e '.kind == "playwright-effects-proof" and .attempts == 8 and (.sandboxes | length) == 8 and .emissionAssertions == 29 and (.snapshots | length) == 1' \
   "$RUN_RESULT_ROOT/effects-receipt.json" >/dev/null
 
 # Run the retention contract after the native and effects cases.
 # Its runner owns recovery and keeps each invocation under test-results/features.
 BLACKBOX_E2E_FIXTURE_TOKEN="$FIXTURE_TOKEN" \
   node "$CONSUMER_ROOT/playwright-features.mjs"
+
+# Scope accounting uses the installed public API and a disposable loopback HTTP
+# fixture. Its three intentional native failures must be rejected semantically.
+node "$CONSUMER_ROOT/playwright-assertions.mjs"
+
+mkdir -p "$RUN_RESULT_ROOT/lifecycle"
+cp "$CONSUMER_ROOT/tests/playwright-lifecycle/snapshots/subscription-state.txt" \
+  "$RUN_RESULT_ROOT/lifecycle/subscription-state.expected.txt"
+BLACKBOX_E2E_FIXTURE_TOKEN="$FIXTURE_TOKEN" BLACKBOX_E2E_RESULTS_ROOT="$RUN_RESULT_ROOT" \
+  "$PLAYWRIGHT_BIN" test --config "$CONSUMER_ROOT/playwright-lifecycle.config.ts" \
+  --list --reporter=line >"$RUN_RESULT_ROOT/lifecycle/discovery.txt"
+RECOVERY_RECORDED=0
+BLACKBOX_E2E_FIXTURE_TOKEN="$FIXTURE_TOKEN" BLACKBOX_E2E_RESULTS_ROOT="$RUN_RESULT_ROOT" \
+  "$PLAYWRIGHT_BIN" test --config "$CONSUMER_ROOT/playwright-lifecycle.config.ts" \
+  | tee "$RUN_RESULT_ROOT/lifecycle/execution.txt"
+recover_sandboxes
+node "$CONSUMER_ROOT/playwright-lifecycle-proof.mjs"
+
+RECOVERY_RECORDED=0
+node "$CONSUMER_ROOT/playwright-payment.mjs"
+recover_sandboxes
+node "$CONSUMER_ROOT/playwright-payment-cleanup.mjs"
 
 printf '%s\n' \
   'Playwright journey passed' \

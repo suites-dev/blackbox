@@ -9,6 +9,20 @@ import { fileURLToPath } from 'node:url';
 import { approvedCliCommand, collectEvidence, runCommand } from './ci-evidence.mjs';
 import { retainE2eEvidence } from './e2e-evidence.mjs';
 
+const paymentFiles = [
+  'payment/receipt.json',
+  'payment/cleanup.json',
+  'payment/good/results.json',
+  'payment/good/inputs.json',
+  'payment/good/receipt.json',
+  'payment/broken/results.json',
+  'payment/broken/inputs.json',
+  'payment/broken/receipt.json',
+  'payment/repaired/results.json',
+  'payment/repaired/inputs.json',
+  'payment/repaired/receipt.json',
+];
+
 async function workspace(t) {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'blackbox-evidence-'));
   t.after(() => fs.rm(root, { recursive: true, force: true }));
@@ -74,6 +88,36 @@ test('Playwright evidence uses its own transport identity and output directory',
   for (const [name, value] of Object.entries(features)) {
     await write(root, `e2e/test-results/features/${name}`, value);
   }
+  const assertions = {
+    'receipt.json': '{"kind":"playwright-assertion-accounting-proof","tests":6}',
+    'run-result.json': '{"exitCode":1,"status":"verified"}',
+    'results.json': '{"stats":{"expected":3,"unexpected":3}}',
+    'cleanup.json': '{"closed":true}',
+  };
+  for (const [name, value] of Object.entries(assertions)) {
+    await write(root, `e2e/test-results/assertions/${name}`, value);
+  }
+  const effects = {
+    'effects-receipt.json': '{"kind":"playwright-effects-proof","emissionAssertions":29}',
+    'effects/results.json': '{"attachments":[{"name":"blackbox-emissions"}]}',
+    'effects/request-observations.expected.yaml': '"kind": "recorded-effect-observations"\n',
+  };
+  for (const [name, value] of Object.entries(effects)) {
+    await write(root, `e2e/test-results/${name}`, value);
+  }
+  const lifecycle = {
+    'receipt.json': '{"kind":"playwright-lifecycle-proof","cases":["positive","blocked","capture-failed","subscription"]}',
+    'results.json': '{"stats":{"expected":4,"unexpected":0}}',
+    'discovery.txt': 'four lifecycle cases\n',
+    'execution.txt': 'three passed; one required capture failure\n',
+    'subscription-state.expected.txt': '[{"status":"active"}]\n',
+  };
+  for (const [name, value] of Object.entries(lifecycle)) {
+    await write(root, `e2e/test-results/lifecycle/${name}`, value);
+  }
+  for (const name of paymentFiles) {
+    await write(root, `e2e/test-results/${name}`, JSON.stringify({ source: name }));
+  }
   const outputDir = '.blackbox/tmp/ci-playwright-e2e-transport';
   const untrustedOutput = `../${path.basename(root)}-untrusted-output`;
   const wrapper = fileURLToPath(new URL('./playwright-e2e-evidence.mjs', import.meta.url));
@@ -108,7 +152,75 @@ test('Playwright evidence uses its own transport identity and output directory',
       value,
     );
   }
+  for (const [name, value] of Object.entries(assertions)) {
+    assert.equal(await fs.readFile(path.join(extracted, 'e2e/test-results/assertions', name), 'utf8'), value);
+  }
+  for (const [name, value] of Object.entries(effects)) {
+    assert.equal(await fs.readFile(path.join(extracted, 'e2e/test-results', name), 'utf8'), value);
+  }
+  for (const [name, value] of Object.entries(lifecycle)) {
+    assert.equal(await fs.readFile(path.join(extracted, 'e2e/test-results/lifecycle', name), 'utf8'), value);
+  }
+  for (const name of paymentFiles) {
+    const actual = await fs.readFile(path.join(extracted, 'e2e/test-results', name), 'utf8');
+    assert.deepEqual(JSON.parse(actual), { source: name });
+  }
   await assert.rejects(fs.stat(path.resolve(root, untrustedOutput)), /ENOENT/);
+});
+
+for (const omitted of [
+  'effects-receipt.json', 'effects/results.json', 'effects/request-observations.expected.yaml',
+  'lifecycle/receipt.json',
+  'lifecycle/results.json',
+  'lifecycle/discovery.txt',
+  'lifecycle/execution.txt',
+  'lifecycle/subscription-state.expected.txt',
+  ...paymentFiles,
+]) {
+  for (const state of ['missing', 'empty']) {
+    test(`Playwright success rejects ${state} ${omitted} and retains available evidence`, async (t) => {
+      const root = await workspace(t);
+      const required = [
+        'junit.xml', 'results.json',
+        'features/receipt.json', 'features/run-result.json',
+        'features/acceptance.actual.txt', 'features/acceptance.expected.txt',
+        'assertions/receipt.json', 'assertions/run-result.json',
+        'assertions/results.json', 'assertions/cleanup.json',
+        'effects-receipt.json', 'effects/results.json', 'effects/request-observations.expected.yaml',
+        'lifecycle/receipt.json',
+        'lifecycle/results.json',
+        'lifecycle/discovery.txt',
+        'lifecycle/execution.txt',
+        'lifecycle/subscription-state.expected.txt',
+        ...paymentFiles,
+      ];
+      for (const name of required) {
+        if (name !== omitted) await write(root, `e2e/test-results/${name}`, 'retained evidence');
+      }
+      if (state === 'empty') await write(root, `e2e/test-results/${omitted}`, '');
+      await write(root, 'e2e/test-results/features/golden-diff.txt', '');
+      const receipt = await retainE2eEvidence({ root, project: 'playwright', testOutcome: 'success' });
+      assert.equal(receipt.status, 'failed');
+      assert.equal(receipt.error, `Missing required Playwright reports: e2e/test-results/${omitted}`);
+      assert.ok(receipt.archive.sha256, 'A missing journey artifact must not discard other evidence');
+    });
+  }
+}
+
+test('Playwright success cannot omit the assertion accounting journey receipt', async (t) => {
+  const root = await workspace(t);
+  await write(root, 'e2e/test-results/junit.xml', '<testsuites/>');
+  await write(root, 'e2e/test-results/results.json', '{"status":"passed"}');
+  for (const name of ['receipt.json', 'run-result.json', 'acceptance.actual.txt', 'acceptance.expected.txt']) {
+    await write(root, `e2e/test-results/features/${name}`, 'retention evidence');
+  }
+  await write(root, 'e2e/test-results/features/golden-diff.txt', '');
+  await write(root, 'e2e/test-results/assertions/results.json', '{"status":"partial"}');
+  const receipt = await retainE2eEvidence({ root, project: 'playwright', testOutcome: 'success' });
+  assert.equal(receipt.status, 'failed');
+  assert.match(receipt.error, /assertions\/receipt\.json/u);
+  assert(receipt.entries.some(({ path: name }) => name.endsWith('assertions/results.json')));
+  assert.ok(receipt.archive.sha256, 'Missing scope proof must not discard partial evidence');
 });
 
 test('Playwright success requires retention evidence while failures retain partial output', async (t) => {
@@ -490,9 +602,9 @@ test('the CLI approves only the sequential Feature journey passes', async () => 
   const workflow = await fs.readFile(new URL('../workflows/e2e.yml', import.meta.url), 'utf8');
   const featureJob = workflow.split('\n  feature-cli:\n')[1]?.split('\n  playwright:\n')[0];
   assert.ok(featureJob, 'Feature CLI job must exist');
-  assert.doesNotMatch(featureJob, /\n    strategy:/u, 'Passes must share one runner');
+  assert.doesNotMatch(featureJob, /\n {4}strategy:/u, 'Passes must share one runner');
   assert.deepEqual(
-    [...featureJob.matchAll(/      - name: Run Feature CLI journey pass ([12])/gu)].map(
+    [...featureJob.matchAll(/ {6}- name: Run Feature CLI journey pass ([12])/gu)].map(
       (match) => match[1],
     ),
     ['1', '2'],
@@ -501,8 +613,8 @@ test('the CLI approves only the sequential Feature journey passes', async () => 
     [...featureJob.matchAll(/-- node e2e\/feature-cli\/run\.mjs --repeat 1/gu)].length,
     2,
   );
-  assert.match(featureJob, /project: skeleton-pass-1/u);
-  assert.match(featureJob, /project: skeleton-pass-2/u);
+  assert.match(featureJob, /project: business-pass-1/u);
+  assert.match(featureJob, /project: business-pass-2/u);
   assert.match(
     featureJob,
     /if: \$\{\{ steps\.feature_first\.outcome == 'success' && steps\.evidence_first\.outcome == 'success' \}\}/u,

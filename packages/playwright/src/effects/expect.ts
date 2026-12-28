@@ -1,3 +1,5 @@
+import { InconclusiveAssertionError } from '../assertions/types.js';
+import { accountingExpect } from '../assertions/expect.js';
 import { expect as playwrightExpect } from '@playwright/test';
 import { setTimeout as delay } from 'node:timers/promises';
 
@@ -8,8 +10,10 @@ import {
   isLiveBlackboxEffects,
   reportEffectAssertion,
 } from './runtime.js';
+import { emissionMatchers } from './emissions/matchers.js';
 
-export const expect = playwrightExpect.extend({
+export const expect = accountingExpect(playwrightExpect.extend({
+  ...emissionMatchers,
   async toSatisfy(received: BlackboxEffects, builder: EffectContractBuilder) {
     if (typeof builder !== 'function') {
       throw new TypeError('Use toSatisfy((effects) => [...])');
@@ -32,7 +36,7 @@ export const expect = playwrightExpect.extend({
         evaluation,
         negated: this.isNot,
       });
-      throw new Error(evaluation.message);
+      throw new InconclusiveAssertionError(evaluation.message);
     }
     const pass = evaluation.kind === 'satisfied';
     await reportEffectAssertion({ effects: received, contract, evaluation, negated: this.isNot });
@@ -44,4 +48,4 @@ export const expect = playwrightExpect.extend({
           : evaluation.message,
     };
   },
-});
+}));

@@ -70,8 +70,8 @@ exports and copy commands without Docker. The lane covers the main-owned
 absence, CLI-owned executable and no root-package launcher, and a standalone CLI with no Skills dependency. Package
 tests alone do not prove that the portable files were included in npm archives.
 
-`e2e/` is not a pnpm workspace package; do not substitute its older Playwright
-scripts for the active Bash CI acceptance lane. Read the Capsule skill before
+`e2e/` is listed in the pnpm workspace; do not substitute its Playwright
+scripts for the separate Bash CI acceptance lane. Read the Capsule skill before
 running that lane because asset preparation resets local E2E state.
 
 For native Playwright configuration, fixtures, or reporting changes, use
@@ -89,7 +89,25 @@ acceptance cases against the packed consumer, then the public retention
 contract from `e2e/tests/playwright-features/`. The effects cases reuse the
 package-owned specs and goldens; their discovery, report, snapshots, Sandbox
 records and cleanup receipt live under `e2e/test-results/effects/` in the
-existing archive. These use real participant containers and successive
+existing archive. The same eight cases also exercise immutable `effects.capture()`
+recorders, emission matchers, assertion accounting, and later-cut isolation.
+`blackbox-emissions` JSON attachments retain verdicts, capture ownership, occurrence
+references and coverage. The proof checks every expected verdict, including the
+intentional failures and inconclusive positive/negated assertions.
+
+The effects lane also compares an explicitly selected HTTP observation projection
+with the reviewed `request-observations.yaml` baseline through native Playwright
+snapshots. The YAML preserves multiplicity and coverage; matching an open observed
+cut does not prove an exact system-wide count or absence. Unknown operations and
+unavailable causal order remain inconclusive. The archive retains the YAML attachment,
+`effects/request-observations.expected.yaml`, and actual JSON evidence. A successful
+archive requires the effects receipt, results JSON and nonempty expected YAML.
+Missing or changed baselines fail with the native
+`updateSnapshots: 'none'` setting; inspect a newly generated candidate before explicitly accepting it and
+rerun against the fixed expectation. Do not deduplicate occurrences or declare
+capture completeness to stabilize a baseline.
+
+The effects and retention cases use real participant containers and successive
 Playwright invocations. They check retained telemetry ownership and bytes,
 retention across output cleanup, the default-off option, and retention write
 failures. Their stable acceptance summary must match `acceptance.golden`;
@@ -100,8 +118,10 @@ existing Playwright evidence archive preserves this directory on success or fail
 Keep consumer journeys explicit in their `.spec.ts` files. E2E inherits the
 repository ESLint configuration. Playwright spec files replace the general file
 and function line limits with an 80 code-token-line executable-function limit.
-Only direct, synchronous last-argument callbacks to `test.system`,
-`system.sandbox`, and `sandbox.describe` are exempt as declaration containers;
+Only direct, synchronous last-argument callbacks to native `test.describe` and
+its supported `only`, `skip`, `fixme`, `parallel`, `serial`, `parallel.only`, and
+`serial.only` variants are exempt
+as declaration containers;
 nested tests, hooks, steps, helpers, async callbacks, and unrelated describes
 remain limited.
 
@@ -109,6 +129,45 @@ Run `pnpm --dir e2e run test:lint` to verify the local rule and
 `pnpm --dir e2e run lint` for consumer test/config/reporter/lint sources. Keep
 both separate from the repository's `pnpm lint`; CI runs all three as separate
 named steps in the lint job.
+The same packed-consumer command also runs assertion accounting against an owned
+loopback HTTP fixture with the explicitly pinned Playwright 1.64.1 runner. Its six
+native cases must report three passes and three intentional failures: empty,
+swallowed, and soft assertions. The outer proof checks public scope accounting,
+matching rejection diagnostics, asynchronous polling, isolated concurrent scopes,
+real requests, and listener cleanup; a nonzero child exit alone is insufficient.
+Reports and `assertions/receipt.json`, `run-result.json`, and `cleanup.json` are
+retained under `e2e/test-results/` in the existing archive. Missing assertion
+evidence fails successful evidence collection.
+
+The same packed-consumer command runs the lifecycle lane against the subscription
+system and PostgreSQL. It discovers four cases: a user-facing subscription scenario,
+checkpoint/diff and a reviewed state snapshot, a rejected precondition with zero
+action calls, and an intentional capture-failure attempt. The user scenario checks
+that the active subscription returned by the API is exactly the row retained in
+PostgreSQL, then compares the final rows with a reviewed native text snapshot.
+Its Rule, Scenario, and verification steps describe the accepted behavior without
+adding an interaction requirement. The outer proof checks exact native statuses and the
+capture-specific teardown error, distinct sandbox identities, actual cleanup
+records and absence of owned Docker resources. The archive retains lifecycle
+discovery, execution, results, receipt, and the fixed expected snapshot. A missing
+or empty artifact fails successful evidence collection. The lane proves
+subscription state, not payment-intent persistence. The complete journey owns
+24 sandboxes: eight original scenarios, eight effects cases, four retention
+invocations, and four lifecycle cases; assertion-accounting cases use a loopback
+fixture instead of Sandbox.
+
+The technical checkpoint case also awaits a stimulus-owned lazy HTTP emission
+matcher against the real payment service. Its proof resolves repeated `effects.json`
+attachments by their byte-derived digests: the automatic initial cut stays separate
+from the terminal assertion cut, and the claim links the terminal cut and assertion
+artifact. It checks activity ownership, witnessed observations, retained byte counts,
+and reopened history. This consumer lane establishes installed-package integration;
+deterministically delayed telemetry is covered by the native controlled-collector
+tests under `packages/playwright/src/testing/assertion-accounting/lazy/`.
+Those tests gate export after the first empty matcher read, reject another stimulus's
+telemetry, and verify cancellation without a fabricated terminal artifact. Keep
+open coverage explicit; a timeout with admitted incomplete cuts is inconclusive.
+
 The console uses Playwright's native list reporter. Verify ready/cleanup messages
 in each attempt's captured stdout, no streamed container polling, and retained
 `blackbox-diagnostics` attachments. Lifecycle messages can be disabled using the

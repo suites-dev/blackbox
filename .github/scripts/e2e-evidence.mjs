@@ -166,7 +166,29 @@ export async function retainE2eEvidence({
           'e2e/test-results/features/run-result.json',
           'e2e/test-results/features/acceptance.actual.txt',
           'e2e/test-results/features/acceptance.expected.txt',
+          'e2e/test-results/assertions/receipt.json',
+          'e2e/test-results/assertions/run-result.json',
+          'e2e/test-results/assertions/results.json',
+          'e2e/test-results/assertions/cleanup.json',
+          'e2e/test-results/effects-receipt.json',
+          'e2e/test-results/effects/results.json',
+          'e2e/test-results/effects/request-observations.expected.yaml',
+          'e2e/test-results/lifecycle/receipt.json',
+          'e2e/test-results/lifecycle/results.json',
+          'e2e/test-results/lifecycle/discovery.txt',
+          'e2e/test-results/lifecycle/execution.txt',
+          'e2e/test-results/lifecycle/subscription-state.expected.txt',
+          'e2e/test-results/payment/receipt.json',
+          'e2e/test-results/payment/cleanup.json',
         );
+        for (const phase of ['good', 'broken', 'repaired']) {
+          const directory = `e2e/test-results/payment/${phase}`;
+          required.push(
+            `${directory}/results.json`,
+            `${directory}/inputs.json`,
+            `${directory}/receipt.json`,
+          );
+        }
       }
       const missing = required.filter(
         (name) =>

@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { expect as playwrightExpect } from '@playwright/test';
 
 import { createBlackboxTest } from '../fixtures.js';
+import { createUnavailableBlackboxEffects } from '../effects/runtime.js';
 import type { BlackboxAttemptRuntime } from '../runtime/acquisition.js';
 
 function record(value: object): void {
@@ -11,7 +12,7 @@ function record(value: object): void {
 
 const runtime = {
   start(input) {
-    if (input.selection.kind === 'unselected') {
+    if (input.selection.kind === 'unselected' || input.selection.kind === 'catalog-entry') {
       throw new Error('test fixture did not select a catalog entry');
     }
     const executionId = randomUUID();
@@ -46,10 +47,10 @@ const runtime = {
         read: () => Promise.reject(new Error('not used by this fixture')),
         readTrace: () => Promise.reject(new Error('not used by this fixture')),
       },
-      effects: {
+      effects: createUnavailableBlackboxEffects({
         sessionId: `session-${executionId}`,
         executionId,
-      },
+      }),
       stop: (reason) => {
         record({ kind: 'stop', executionId, reason });
         return Promise.resolve();
@@ -60,13 +61,17 @@ const runtime = {
 
 const test = createBlackboxTest(runtime);
 
-test.use({ catalogEntry: { kind: 'system', id: 'orders' } });
+test.use({ blackbox: { system: { kind: 'system', id: 'orders' } } });
 
 test('starts the automatic sandbox even without destructuring its fixture', () => {
   playwrightExpect(true).toBe(true);
 });
 
-test('second physical attempt', ({ effects, sandbox }) => {
+test('second physical attempt', ({ effects, sandbox, state }) => {
+  let reads = 0;
+  const observer = state.observe('payments', { rows: () => { reads++; return []; } });
+  playwrightExpect(observer).toBeTruthy();
+  playwrightExpect(reads).toBe(0);
   playwrightExpect(sandbox.catalogEntry).toMatchObject({ id: 'orders', kind: 'system' });
   playwrightExpect(effects.executionId).toBe(sandbox.executionId);
 });
