@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MPL-2.0
+// https://mozilla.org/MPL/2.0/
 'use strict';
 
 const { NodeSDK } = require('@opentelemetry/sdk-node');

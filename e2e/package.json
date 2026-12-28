@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "type": "module",
   "private": true,
+  "license": "MPL-2.0",
   "description": "Project fixture for the CLI journeys and the demo: the YAML catalog, the project-authored drivers, and the Compose system under test.",
   "dependencies": {
     "@playwright/test": "1.64.1",

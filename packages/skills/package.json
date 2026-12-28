@@ -7,7 +7,9 @@
     "dist",
     "README.md",
     "LICENSE",
-    "NOTICE"
+    "NOTICE",
+    "LICENSE-APACHE-2.0",
+    "NOTICE-APACHE-2.0"
   ],
   "types": "./dist/index.d.ts",
   "exports": {
@@ -50,7 +52,7 @@
     "typescript": "catalog:",
     "vitest": "catalog:"
   },
-  "license": "Apache-2.0",
+  "license": "MPL-2.0",
   "engines": {
     "node": ">=22.15"
   },

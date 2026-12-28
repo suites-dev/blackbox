@@ -12,6 +12,7 @@ export const nodeInstrumentationPackage = {
   name: 'blackbox-node-instrumentation',
   version: '1.0.0',
   private: true,
+  license: 'MPL-2.0',
   type: 'commonjs',
   description: 'Project-local OpenTelemetry bootstrap installed by Blackbox.',
   engines: {
@@ -22,7 +23,9 @@ export const nodeInstrumentationPackage = {
 
 export const nodeInstrumentationPackageJson = `${JSON.stringify(nodeInstrumentationPackage, null, 2)}\n`;
 
-export const nodeInstrumentationSource = `'use strict';
+export const nodeInstrumentationSource = `// SPDX-License-Identifier: MPL-2.0
+// https://mozilla.org/MPL/2.0/
+'use strict';
 
 const { realpathSync } = require('node:fs');
 const { sep } = require('node:path');

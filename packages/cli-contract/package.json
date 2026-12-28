@@ -15,7 +15,9 @@
     "dist",
     "README.md",
     "LICENSE",
-    "NOTICE"
+    "NOTICE",
+    "LICENSE-APACHE-2.0",
+    "NOTICE-APACHE-2.0"
   ],
   "scripts": {
     "prebuild": "rimraf dist",
@@ -28,7 +30,7 @@
     "rimraf": "catalog:",
     "typescript": "catalog:"
   },
-  "license": "Apache-2.0",
+  "license": "MPL-2.0",
   "engines": {
     "node": ">=22.15"
   },

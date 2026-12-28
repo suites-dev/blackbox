@@ -2,6 +2,7 @@
   "name": "blackbox-node-instrumentation",
   "version": "1.0.0",
   "private": true,
+  "license": "MPL-2.0",
   "type": "commonjs",
   "description": "Project-local OpenTelemetry bootstrap installed by Blackbox.",
   "engines": {

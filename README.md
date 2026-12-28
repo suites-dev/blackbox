@@ -391,3 +391,8 @@ Start with [coding-agent onboarding](#let-your-coding-agent-run-blackbox), or ex
 [Getting started](docs/getting-started/index.md) ·
 [Initial setup](docs/getting-started/agent-onboarding.md) ·
 [CLI reference](docs/reference/cli/index.md)
+
+## License
+
+Blackbox is distributed under the [Mozilla Public License 2.0](LICENSE).
+See [NOTICE](NOTICE) for earlier Apache-licensed contributions and third-party notices.

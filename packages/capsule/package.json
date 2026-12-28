@@ -10,6 +10,8 @@
     "README.md",
     "LICENSE",
     "NOTICE",
+    "LICENSE-APACHE-2.0",
+    "NOTICE-APACHE-2.0",
     "src",
     "!src/**/*.test.*",
     "!src/**/*.spec.*",
@@ -97,7 +99,7 @@
     "typescript": "catalog:",
     "vitest": "catalog:"
   },
-  "license": "Apache-2.0",
+  "license": "MPL-2.0",
   "engines": {
     "node": ">=22.15"
   },

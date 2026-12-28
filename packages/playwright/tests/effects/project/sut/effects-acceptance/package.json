@@ -2,6 +2,7 @@
   "name": "blackbox-effects-acceptance-fixture",
   "version": "1.0.0",
   "private": true,
+  "license": "MPL-2.0",
   "type": "commonjs",
   "engines": {
     "node": ">=22.15"

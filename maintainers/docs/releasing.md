@@ -40,7 +40,7 @@ All packages:
 
 - use the same version as `lerna.json`;
 - publish with public access;
-- include README, Apache-2.0 license, and NOTICE files;
+- include README, MPL-2.0 LICENSE and NOTICE, LICENSE-APACHE-2.0 and NOTICE-APACHE-2.0;
 - identify this repository and their package directory; and
 - set `publishConfig.provenance` to `true`.
 
