@@ -1,0 +1,159 @@
+{
+  "schemaVersion": 1,
+  "kind": "infrastructure-discovery",
+  "id": "bb.payment-alone",
+  "coverage": "partial",
+  "repositories": {
+    "suites.blackbox": {
+      "repository": "suites-dev/blackbox",
+      "revision": "93627b59bbdb6272048156aea566779bedd4d630"
+    }
+  },
+  "evidence": {
+    "src.catalog": {
+      "kind": "source",
+      "repositoryId": "suites.blackbox",
+      "path": "e2e/blackbox.config.yaml",
+      "locator": "catalog.entries.payment-mock"
+    },
+    "src.compose": {
+      "kind": "source",
+      "repositoryId": "suites.blackbox",
+      "path": "e2e/.blackbox/catalog/payment-mock-image.yml",
+      "locator": "services.payment-mock"
+    },
+    "src.server": {
+      "kind": "source",
+      "repositoryId": "suites.blackbox",
+      "path": "e2e/sut/src/payment-mock/server.ts",
+      "locator": "main"
+    },
+    "src.image": {
+      "kind": "source",
+      "repositoryId": "suites.blackbox",
+      "path": "e2e/sut/src/payment-mock/Dockerfile",
+      "locator": "FROM"
+    },
+    "src.lock": {
+      "kind": "source",
+      "repositoryId": "suites.blackbox",
+      "path": "e2e/sut/package-lock.json",
+      "locator": "packages"
+    },
+    "src.route": {
+      "kind": "source",
+      "repositoryId": "suites.blackbox",
+      "path": "e2e/sut/src/payment-mock/routes.ts",
+      "locator": "handlePaymentMock"
+    },
+    "src.auth": {
+      "kind": "source",
+      "repositoryId": "suites.blackbox",
+      "path": "e2e/sut/src/fixture-control-auth.ts",
+      "locator": "requireFixtureControl"
+    },
+    "src.state": {
+      "kind": "source",
+      "repositoryId": "suites.blackbox",
+      "path": "e2e/sut/src/payment-mock/state.ts",
+      "locator": "PaymentState.inspect"
+    },
+    "gap.token": {
+      "kind": "unresolved",
+      "reasonCode": "private-injection-unverified"
+    }
+  },
+  "nodes": {
+    "bb.payment": {
+      "repositoryId": "suites.blackbox",
+      "kind": "participant",
+      "ownership": "project",
+      "lifecycle": "capsule-owned",
+      "management": "managed",
+      "evidenceIds": ["src.catalog", "src.compose", "src.server", "src.route"],
+      "service": "payment-mock",
+      "bootstrap": "none",
+      "readiness": {
+        "kind": "http",
+        "port": 8080,
+        "path": "/health"
+      }
+    },
+    "bb.base-image": {
+      "repositoryId": null,
+      "kind": "resource",
+      "ownership": "third-party",
+      "lifecycle": "preexisting",
+      "management": "unmanaged",
+      "evidenceIds": ["src.image"],
+      "service": null
+    },
+    "bb.locked-packages": {
+      "repositoryId": null,
+      "kind": "resource",
+      "ownership": "third-party",
+      "lifecycle": "preexisting",
+      "management": "unmanaged",
+      "evidenceIds": ["src.lock"],
+      "service": null
+    }
+  },
+  "edges": {
+    "bb.payment.base-image": {
+      "kind": "requires",
+      "from": "bb.payment",
+      "to": "bb.base-image",
+      "phase": "build",
+      "purpose": "operation",
+      "necessity": "mandatory",
+      "condition": null,
+      "protocol": "oci",
+      "bindingId": null,
+      "evidenceIds": ["src.image"]
+    },
+    "bb.payment.locked-packages": {
+      "kind": "requires",
+      "from": "bb.payment",
+      "to": "bb.locked-packages",
+      "phase": "build",
+      "purpose": "operation",
+      "necessity": "mandatory",
+      "condition": null,
+      "protocol": "npm",
+      "bindingId": null,
+      "evidenceIds": ["src.lock"]
+    }
+  },
+  "inputs": {
+    "bb.payment.token": {
+      "name": "FIXTURE_CONTROL_TOKEN",
+      "consumers": ["bb.payment"],
+      "roles": ["authentication"],
+      "valueType": "opaque",
+      "sensitivity": "secret",
+      "necessity": "mandatory",
+      "phase": "startup",
+      "availability": "unknown",
+      "resolution": {
+        "kind": "unknown"
+      },
+      "evidenceIds": ["src.server", "src.auth", "src.compose", "gap.token"]
+    },
+    "bb.payment.port": {
+      "name": "PORT",
+      "consumers": ["bb.payment"],
+      "roles": ["network"],
+      "valueType": "integer",
+      "sensitivity": "public",
+      "necessity": "optional",
+      "phase": "startup",
+      "availability": "present",
+      "resolution": {
+        "kind": "project-reference",
+        "ref": "src.compose"
+      },
+      "evidenceIds": ["src.server", "src.compose"]
+    }
+  },
+  "unresolvedEvidenceIds": ["gap.token"]
+}

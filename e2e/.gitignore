@@ -1,5 +1,9 @@
 .blackbox/*
 !.blackbox/catalog/
+!.blackbox/verification/
+.blackbox/verification/*
+!.blackbox/verification/payment-mock.inventory.json
+!.blackbox/verification/payment-mock.requirements.json
 !.blackbox/mocks/
 .blackbox/mocks/*
 !.blackbox/mocks/*.ts

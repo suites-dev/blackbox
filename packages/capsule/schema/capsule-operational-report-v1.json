@@ -31,6 +31,7 @@
     "kind": {
       "const": "capsule-operational-report"
     },
+    "verification": { "$ref": "https://suites.dev/blackbox/schemas/capsule-verification-v1.json" },
     "generatedAt": { "type": "string", "minLength": 1 },
     "session": {
       "$ref": "#/$defs/reportSession"

@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { normalizeCapsuleActivityName } from '../execution/activity-name.js';
 import { managerInteractiveRequest, managerRequest } from '../ipc/client.js';
 import { readCapsuleProgress } from '../progress/store.js';
+import { readVerificationReport } from '../verification/report/index.js';
 import { projectCapsuleReport } from '../reporting/document.js';
 import { redactStandaloneError } from '../reporting/redaction.js';
 import type { CapsuleReportArtifact, CapsuleReportResult } from '../reporting/types.js';
@@ -224,9 +225,12 @@ export async function reportCapsule(input: CapsuleReportInput): Promise<CapsuleR
       activities,
     });
     const observations = retained.observations;
+    artifact = 'verification';
+    const verification = await readVerificationReport(projectDirectory, record);
     return {
       kind: 'capsule-report',
       document: projectCapsuleReport({
+        ...(verification && { verification }),
         generatedAt: new Date().toISOString(),
         record,
         activities,

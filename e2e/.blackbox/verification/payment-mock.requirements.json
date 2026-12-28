@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "kind": "operational-requirements",
+  "entryId": "payment-mock",
+  "participantId": "bb.payment",
+  "inventoryDigest": "8febd8c8144d4d3f0efca256e0aaae0f5aed752cdb02064dd95e7caf9e6a03b5",
+  "catalogDigest": "dbd640760945d78f115fdaedfc2114c71070ccf6f20c45f5931587e078bae792",
+  "composeDigest": "b5ec17ead562d5a895b11583609520c0a550968ed1bae05ed75d479486c1a684",
+  "health": {
+    "path": "/health",
+    "port": 8080,
+    "timeoutMs": 5000,
+    "expect": {
+      "httpStatus": 200,
+      "json": {
+        "status": "ready"
+      }
+    }
+  },
+  "livenessMs": 10000
+}

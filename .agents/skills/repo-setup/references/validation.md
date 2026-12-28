@@ -74,6 +74,13 @@ tests alone do not prove that the portable files were included in npm archives.
 scripts for the active Bash CI acceptance lane. Read the Capsule skill before
 running that lane because asset preparation resets local E2E state.
 
+For static infrastructure inventories, build the workspace first. The main
+package contributes `blackbox discovery validate` and composes the Discovery and
+Catalog APIs. Run `pnpm --filter @suites/blackbox-discovery test` for schema and
+relationship checks and `pnpm --filter @suites/blackbox test` for installed skill,
+file safety, CLI exit codes and catalog comparison. The packaged example has an
+unresolved input and must return exit 2. No static result verifies runtime health.
+
 For native Playwright configuration, fixtures, or reporting changes, use
 `pnpm test:e2e:playwright` with a disposable registry serving the candidate packages.
 The consumer journey verifies live progress ordering and retains `execution.txt`,
@@ -128,3 +135,12 @@ it rewrites unrelated package files. No product test run is implied by docs chec
 
 If manifests, runner discovery, workflow commands, or evidence formats change,
 update these instructions in the same task. Record unavailable lanes explicitly.
+
+For standalone operational verification, run `pnpm test` for the preflight, probe,
+cleanup and report contracts. The E2E verification job uses an isolated disposable
+registry and Docker. After preparing its published consumer with `pnpm run prepare:consumer`,
+run `node demo/support/capsule-verify.mjs </dev/null` from the repository root.
+Inspect the `capsule-verification` artifact for a stale-input refusal, separate healthy,
+interrupted, surviving concurrent, repeat and wrong-body attempts, matching session
+IDs in both report formats and scoped resource cleanup. Keep raw logs and experiment
+directories out of that artifact.

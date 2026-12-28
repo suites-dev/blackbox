@@ -1,0 +1,222 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://suites.dev/blackbox/schemas/capsule-verification-v1.json",
+  "title": "Capsule environment verification v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "kind",
+    "sessionId",
+    "entryId",
+    "participantId",
+    "checkedAt",
+    "inventoryDigest",
+    "catalogDigest",
+    "composeDigest",
+    "requirementsDigest",
+    "verdict",
+    "cleanup",
+    "diagnostics",
+    "checks"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "kind": {
+      "const": "capsule-environment-verification"
+    },
+    "sessionId": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "string",
+          "pattern": "^(?:[a-z]+-[a-z]+-[a-z]+(?:-[0-9]+)?|capsule-[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12})$"
+        }
+      ]
+    },
+    "entryId": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,95}$"
+    },
+    "participantId": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,95}$"
+    },
+    "checkedAt": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}[.][0-9]{3}Z$"
+    },
+    "inventoryDigest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "catalogDigest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "composeDigest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "requirementsDigest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "verdict": {
+      "enum": ["passed", "failed", "blocked", "inconclusive"]
+    },
+    "cleanup": {
+      "enum": ["verified", "failed", "unavailable", "not-started"]
+    },
+    "diagnostics": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "start-failed",
+          "source-changed",
+          "cancelled",
+          "missing",
+          "identity-mismatch",
+          "not-running",
+          "unhealthy",
+          "inspection-unavailable",
+          "timeout",
+          "not-probed",
+          "unsafe-endpoint",
+          "unexpected-status",
+          "unexpected-body",
+          "request-failed",
+          "cleanup-failed",
+          "cleanup-unavailable"
+        ]
+      }
+    },
+    "checks": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["participant", "expectation", "status", "actual"],
+          "properties": {
+            "participant": {
+              "type": "string",
+              "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,95}$"
+            },
+            "expectation": {
+              "const": "acquired"
+            },
+            "status": {
+              "enum": ["passed", "failed", "unavailable"]
+            },
+            "actual": {
+              "enum": ["started", "start-failed", "source-changed", "cancelled"]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["participant", "expectation", "status", "actual"],
+          "properties": {
+            "participant": {
+              "type": "string",
+              "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,95}$"
+            },
+            "expectation": {
+              "const": "owned-running"
+            },
+            "status": {
+              "enum": ["passed", "failed", "unavailable"]
+            },
+            "actual": {
+              "enum": [
+                "running",
+                "missing",
+                "identity-mismatch",
+                "not-running",
+                "unhealthy",
+                "inspection-unavailable",
+                "timeout",
+                "not-probed",
+                "cancelled"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["participant", "expectation", "status", "actual"],
+          "properties": {
+            "participant": {
+              "type": "string",
+              "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,95}$"
+            },
+            "expectation": {
+              "const": "http-ready"
+            },
+            "status": {
+              "enum": ["passed", "failed", "unavailable"]
+            },
+            "actual": {
+              "enum": [
+                "ready",
+                "unsafe-endpoint",
+                "unexpected-status",
+                "unexpected-body",
+                "timeout",
+                "request-failed",
+                "not-probed",
+                "cancelled"
+              ]
+            }
+          }
+        }
+      ],
+      "minItems": 3,
+      "maxItems": 3,
+      "items": false
+    }
+  },
+  "if": {
+    "properties": {
+      "verdict": {
+        "const": "passed"
+      }
+    }
+  },
+  "then": {
+    "properties": {
+      "sessionId": {
+        "type": "string"
+      },
+      "cleanup": {
+        "const": "verified"
+      },
+      "diagnostics": {
+        "type": "array",
+        "maxItems": 0
+      },
+      "checks": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "passed"
+            },
+            "actual": {
+              "enum": ["started", "running", "ready"]
+            }
+          }
+        }
+      }
+    }
+  }
+}

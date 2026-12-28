@@ -19,4 +19,7 @@ export const capsuleOperationalReportSchemaUrl = new URL(
 
 export const capsuleSessionSchema = readSchema(capsuleSessionSchemaUrl);
 export const capsuleActivitiesSchema = readSchema(capsuleActivitiesSchemaUrl);
+export const capsuleVerificationSchema = readSchema(
+  new URL('../../schema/capsule-verification-v1.json', import.meta.url),
+);
 export const capsuleOperationalReportSchema = readSchema(capsuleOperationalReportSchemaUrl);

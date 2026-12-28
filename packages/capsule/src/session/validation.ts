@@ -1,7 +1,8 @@
 import { access, realpath } from 'node:fs/promises';
 import { isAbsolute, join } from 'node:path';
 
-import { recordedError, type CapsuleSessionRecord } from '../records.js';
+import { recordedError } from '../persistence/recorded-error.js';
+import type { CapsuleSessionRecord } from '../persistence/session-record.js';
 import type { CapsuleOperationFailure } from '../model/failure.js';
 import { reconcileDeadCapsuleManager } from './recovery/index.js';
 

@@ -10,7 +10,7 @@ export const EXIT_CODES = {
   /** Kept only by the unchanged catalog validate, driver install and inst install. */
   unchangedCommandFailure: 1,
   usage: 2,
-  reserved: 3,
+  verificationInconclusive: 3,
   blackboxFailure: 125,
   /** The host refused to execute the command's file (EACCES or EPERM). */
   notExecutable: 126,
@@ -28,3 +28,12 @@ export function signalExitCode(signal: NodeJS.Signals): number {
   const number = (constants.signals as Readonly<Record<string, number>>)[signal];
   return EXIT_CODES.signalBase + (typeof number === 'number' ? number : 0);
 }
+
+/** Verification has its own document for every outcome, including preflight rejection. */
+export const VERIFICATION_EXITS = {
+  passed: 0,
+  failed: 1,
+  invalid: 1,
+  blocked: 2,
+  inconclusive: EXIT_CODES.verificationInconclusive,
+} as const;

@@ -9,6 +9,13 @@ Start in the user's repository with [the operating contract](references/operatin
 and [package routing](references/package-routing.md). Inventory, boundary selection
 and an honest audit work without any optional feature package.
 
+For a project without tests or a request to map infrastructure, start with
+[static infrastructure discovery](references/infrastructure-inventory.md).
+Produce one evidence-backed JSON inventory per selected subsystem. Run
+`blackbox discovery validate .blackbox/discovery/inventory.json --json` from
+the project root. Add `--entry` only when comparing with a reviewed catalog
+entry. Stop at the static report unless the user separately authorizes live work.
+
 Choose [initial setup](skills/initial-setup/SKILL.md) when no setup exists,
 [reconcile](skills/reconcile/SKILL.md) for existing or partial assets, and
 [repair](skills/repair/SKILL.md) for an observed failure. An absent executable

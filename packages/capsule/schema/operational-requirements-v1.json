@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Standalone HTTP operational requirements v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "kind",
+    "entryId",
+    "participantId",
+    "inventoryDigest",
+    "catalogDigest",
+    "composeDigest",
+    "health",
+    "livenessMs"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "kind": {
+      "const": "operational-requirements"
+    },
+    "entryId": {
+      "$ref": "#/$defs/identifier"
+    },
+    "participantId": {
+      "$ref": "#/$defs/identifier"
+    },
+    "inventoryDigest": {
+      "$ref": "#/$defs/digest"
+    },
+    "catalogDigest": {
+      "$ref": "#/$defs/digest"
+    },
+    "composeDigest": {
+      "$ref": "#/$defs/digest"
+    },
+    "health": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "port", "timeoutMs", "expect"],
+      "properties": {
+        "path": {
+          "type": "string",
+          "maxLength": 160,
+          "pattern": "^/(?:[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*)?$"
+        },
+        "port": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 30000
+        },
+        "expect": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["httpStatus", "json"],
+          "properties": {
+            "httpStatus": {
+              "const": 200
+            },
+            "json": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["status"],
+              "properties": {
+                "status": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "livenessMs": {
+      "type": "integer",
+      "minimum": 10000,
+      "maximum": 60000
+    }
+  },
+  "$defs": {
+    "identifier": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9._-]{0,95}$"
+    },
+    "digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    }
+  }
+}

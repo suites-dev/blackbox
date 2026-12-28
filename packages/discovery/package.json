@@ -29,7 +29,8 @@
       "types": "./dist/skills.d.ts",
       "import": "./dist/skills.js",
       "default": "./dist/skills.js"
-    }
+    },
+    "./schema/infrastructure.v1.json": "./skills/discovery/schemas/infrastructure.v1.json"
   },
   "scripts": {
     "prebuild": "rimraf dist",
@@ -45,7 +46,8 @@
     }
   },
   "dependencies": {
-    "@suites/blackbox-skills": "workspace:*"
+    "@suites/blackbox-skills": "workspace:*",
+    "ajv": "8.20.0"
   },
   "devDependencies": {
     "@types/node": "catalog:",
