@@ -58,10 +58,10 @@ internal packages accidentally.
 
 Before enabling package publication, a reviewed PR must define the public package
 set and resolve its complete runtime dependency closure. Check packed tarballs for
-the MPL-2.0 LICENSE and NOTICE, retained Apache-2.0 license and notice files,
-needed runtime assets, and absence of secrets, fixtures,
-workspace/catalog protocols, or unpublished internal dependencies. Test installation
-of those tarballs in a clean consumer project.
+the MPL-2.0 LICENSE and NOTICE, `legal/LICENSE-APACHE-2.0`, `legal/NOTICE-APACHE-2.0`,
+and required runtime assets. Verify that secrets, fixtures, workspace/catalog protocols,
+and unpublished internal dependencies are absent. Test installation of those tarballs
+in a clean consumer project.
 
 For an approved source release, a maintainer creates a signed, annotated `v<version>`
 tag on the validated release commit, then creates the GitHub release from that tag.
