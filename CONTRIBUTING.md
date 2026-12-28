@@ -51,7 +51,8 @@ same review. Do not approve a dependency update based only on a green version bu
 
 ## License and conduct
 
-Contributions intentionally submitted for inclusion are under [Apache-2.0](LICENSE).
+New contributions intentionally submitted for inclusion are under [MPL-2.0](LICENSE).
+See [NOTICE](NOTICE) for the terms and attribution of earlier contributions.
 Retain third-party notices and do not copy code without a compatible license.
 Follow our [Code of Conduct](CODE_OF_CONDUCT.md). For usage questions, see
 [SUPPORT.md](SUPPORT.md).

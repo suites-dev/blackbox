@@ -58,7 +58,8 @@ internal packages accidentally.
 
 Before enabling package publication, a reviewed PR must define the public package
 set and resolve its complete runtime dependency closure. Check packed tarballs for
-Apache license/NOTICE files, needed runtime assets, and absence of secrets, fixtures,
+the MPL-2.0 LICENSE and NOTICE, retained Apache-2.0 license and notice files,
+needed runtime assets, and absence of secrets, fixtures,
 workspace/catalog protocols, or unpublished internal dependencies. Test installation
 of those tarballs in a clean consumer project.
 
