@@ -39,7 +39,7 @@ afterEach(async () => {
   await rm(root, { recursive: true, force: true });
 });
 
-function start() {
+async function start() {
   const input = {
     progress: { kind: 'silent' },
     sandbox: {
@@ -55,7 +55,7 @@ function start() {
       stopTimeoutMs: 5000,
     },
   } satisfies SandboxStartInput;
-  return startMockSandbox(
+  const handle = await startMockSandbox(
     input,
     { ses: { participant: 'api', service: 'api', environment: 'SES_ENDPOINT' } },
     () =>
@@ -75,13 +75,14 @@ function start() {
         stop,
       } satisfies SandboxHandle),
   );
+  if (!hasMocks(handle)) {
+    throw new Error('missing control');
+  }
+  return handle;
 }
 
 it('routes session-owned calls, configuration and reset privately, then disposes', async () => {
   const handle = await start();
-  if (!hasMocks(handle)) {
-    throw new Error('missing control');
-  }
   await handle.mocks.ses.post('/send').reply(200, { message: 'body-canary' });
   expect(await handle.mocks.ses.reset()).toEqual({ total: 0, omitted: 0, calls: [] });
   await handle.stop({ reason: 'completed' });
@@ -122,35 +123,52 @@ it('rejects malformed IDs, dangerous names and oversized input before any exec',
   expect(await log('execs')).toBe('');
 });
 
-it('cancels a pending operation without retrying', async () => {
+async function expectPeerDeadline() {
+  await vi.waitFor(
+    async () => {
+      expect(await log('peer-exit')).toMatch(/^\d+:/u);
+    },
+    { timeout: 8000 },
+  );
+  const [code, seconds] = (await log('peer-exit')).split(':').map(Number);
+  expect(code).toBe(1);
+  expect(seconds).toBeGreaterThanOrEqual(3.8);
+  expect(seconds).toBeLessThan(6.5);
+}
+
+it('cancels the local CLI without retrying and bounds the independent peer', async () => {
   const handle = await start();
-  if (!hasMocks(handle)) {
-    throw new Error('missing control');
-  }
-  await mode('wait');
+  vi.stubEnv('SSH_AUTH_SOCK', join(root, 'agent.sock'));
+  await mode('remote-wait');
   const pending = expect(handle.mocks.ses.calls()).rejects.toThrow('unavailable');
-  await vi.waitFor(async () => {
-    expect((await log('requests')).trim().split('\n')).toHaveLength(2);
-  });
-  await handle.stop({ reason: 'cancelled' });
-  await pending;
+  try {
+    await vi.waitFor(
+      async () => {
+        expect((await log('requests')).trim().split('\n')).toHaveLength(2);
+      },
+      { timeout: 2500 },
+    );
+  } finally {
+    await handle.stop({ reason: 'cancelled' });
+    await pending;
+  }
+  expect(await readdir(root)).not.toContain('peer-exit');
+  await expectPeerDeadline();
   expect(await log('execs')).toBe('xx');
-});
+}, 12000);
 
 it('times out a stalled peer and fails acquisition', async () => {
   await mode('wait');
   await expect(start()).rejects.toThrow('HTTP mock ses calls is unavailable');
   expect(stop).toHaveBeenCalledExactlyOnceWith({ reason: 'failed' });
   expect(await log('execs')).toBe('x');
-}, 8000);
+  await expectPeerDeadline();
+}, 15000);
 
 it.each(['lost', 'bad-ack'])(
   'quarantines a peer after %s mutation acknowledgment',
   async (name) => {
     const handle = await start();
-    if (!hasMocks(handle)) {
-      throw new Error('missing control');
-    }
     await mode(name);
     try {
       await expect(
@@ -169,9 +187,6 @@ it.each(['lost', 'bad-ack'])(
 
 it('blocks observations during an unresolved reset and after cancellation', async () => {
   const handle = await start();
-  if (!hasMocks(handle)) {
-    throw new Error('missing control');
-  }
   await mode('wait');
   const pending = expect(handle.mocks.ses.reset()).rejects.toThrow('unavailable');
   try {
@@ -190,9 +205,6 @@ it('blocks observations during an unresolved reset and after cancellation', asyn
 
 it('discards a read that completes after an acknowledged reset', async () => {
   const handle = await start();
-  if (!hasMocks(handle)) {
-    throw new Error('missing control');
-  }
   await mode('hold-read');
   const read = expect(handle.mocks.ses.calls()).rejects.toThrow('unavailable');
   try {
@@ -215,9 +227,6 @@ it('discards a read that completes after an acknowledged reset', async () => {
 
 it('rejects later reads after a malformed reset receipt', async () => {
   const handle = await start();
-  if (!hasMocks(handle)) {
-    throw new Error('missing control');
-  }
   try {
     await mode('invalid-reset');
     await expect(handle.mocks.ses.reset()).rejects.toThrow('unavailable');
@@ -231,9 +240,6 @@ it('rejects later reads after a malformed reset receipt', async () => {
 
 it('pins the original ID when a peer disappears', async () => {
   const handle = await start();
-  if (!hasMocks(handle)) {
-    throw new Error('missing control');
-  }
   await mode('replaced');
   await expect(handle.mocks.ses.calls()).rejects.toThrow('unavailable');
   expect(await log('execs')).toBe('x' + 'a'.repeat(64));

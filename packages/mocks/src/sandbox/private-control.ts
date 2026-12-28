@@ -56,9 +56,11 @@ export function privateControl(peer: { id: string; name: string; token: string }
     const data = JSON.stringify({ action, body, owner, name });
     check(Buffer.byteLength(data) <= 16640);
     signal.throwIfAborted();
+    // The host CLI may use an SSH-backed Docker context. Never forward its
+    // socket or other host environment to the container via exec flags.
     const env = Object.fromEntries(
       Object.entries(process.env).filter(([key]) =>
-        /^(PATH|HOME|XDG_RUNTIME_DIR|DOCKER_(HOST|CONFIG|CONTEXT|TLS|TLS_VERIFY|CERT_PATH|API_VERSION))$/u.test(
+        /^(PATH|HOME|XDG_RUNTIME_DIR|SSH_AUTH_SOCK|DOCKER_(HOST|CONFIG|CONTEXT|TLS|TLS_VERIFY|CERT_PATH|API_VERSION))$/u.test(
           key,
         ),
       ),

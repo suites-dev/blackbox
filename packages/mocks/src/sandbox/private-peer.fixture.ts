@@ -16,7 +16,19 @@ if(verb==='compose'){
 } else if(verb==='port'){
   check.deepEqual(args,[id,'9090/tcp']);
   console.log(mode==='wide'?'0.0.0.0:11999':'127.0.0.1:11999');
-} else if(verb==='exec'){
+} else if(verb==='exec' || verb==='peer'){
+  if(mode==='remote-wait' && verb==='exec'){
+    // The CLI is disposable. The simulated peer keeps its own lifetime, pipes
+    // and environment and must exit even when the host kills that CLI.
+    check.equal(process.env.SSH_AUTH_SOCK,file('agent.sock'));
+    check(!JSON.stringify(args).includes(file('agent.sock')));
+    const child=require('node:child_process').spawn(process.execPath,[__filename,'peer',...args],
+      {stdio:['pipe','ignore','ignore'],shell:false,env:{}});
+    child.stdin.end(fs.readFileSync(0));
+    child.once('exit',()=>process.exit(23));
+    return;
+  }
+  if(verb==='peer') check.equal(process.env.SSH_AUTH_SOCK,undefined);
   if(mode==='replaced'){fs.appendFileSync(file('execs'),args[1]);process.exit(1)}
   fs.appendFileSync(file('execs'),'x');
   check.deepEqual(args.slice(0,-1),['-i',id,'node','--input-type=module','--eval']);
@@ -44,7 +56,12 @@ if(verb==='compose'){
       if(mode==='lost')process.exit(23);
       return Response.json({configured:false});
     }
-    if(mode==='wait') return new Promise(()=>{});
+    if(mode==='wait'||mode==='remote-wait'){
+      process.once('exit',code=>fs.writeFileSync(file('peer-exit'),code+':'+process.uptime()));
+      // A pending Promise alone will not keep Node alive. Exit 73 is a test
+      // backstop if the production timer disappears.
+      return new Promise(()=>setTimeout(()=>process.exit(73),6500));
+    }
     if(mode==='hold-read'){
       check(url.endsWith('/calls'));
       await new Promise(resolve=>{
