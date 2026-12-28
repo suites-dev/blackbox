@@ -67,7 +67,7 @@ async function sandboxRecords() {
   return records;
 }
 
-async function dockerResources(projectName) {
+export async function dockerResources(projectName) {
   const commands = [
     ['ps', '--all', '--quiet', '--filter', `label=com.docker.compose.project=${projectName}`],
     ['network', 'ls', '--quiet', '--filter', `label=com.docker.compose.project=${projectName}`],
@@ -149,7 +149,7 @@ export async function recover(recoverSandbox) {
   return { kind: 'playwright-sandbox-recovery', recoveries };
 }
 
-function collectSpecs(suite, result = []) {
+export function collectSpecs(suite, result = []) {
   result.push(...(suite.specs ?? []));
   for (const child of suite.suites ?? []) collectSpecs(child, result);
   return result;

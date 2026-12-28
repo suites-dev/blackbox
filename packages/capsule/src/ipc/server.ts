@@ -73,13 +73,29 @@ function validateFrame(value: unknown): CapsuleManagerClientFrame {
       if (name.kind === 'provided') {
         text(name.value, 'name.value');
       }
-      if (item.purpose !== 'setup' && item.purpose !== 'stimulus' && item.purpose !== 'inspection') {
+      if (
+        item.purpose !== 'setup' &&
+        item.purpose !== 'stimulus' &&
+        item.purpose !== 'inspection'
+      ) {
         throw new Error('Capsule manager request purpose is unsupported');
       }
       target(item.target);
       if (item.kind === 'interactive-exec-request') {
         terminal(item.terminal);
       }
+      return item as CapsuleManagerClientFrame;
+    }
+    case 'mock-request': {
+      text(item.sessionId, 'sessionId');
+      if (
+        !['list', 'calls', 'use', 'reset'].includes(String(item.operation)) ||
+        typeof item.operation !== 'string'
+      ) {
+        throw new Error('Unsupported mock operation');
+      }
+      if (item.operation !== 'list') {text(item.dependency, 'dependency');}
+      if (item.operation === 'use') {text(item.definition, 'definition');}
       return item as CapsuleManagerClientFrame;
     }
     case 'stop-request':

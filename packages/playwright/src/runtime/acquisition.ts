@@ -26,7 +26,7 @@ import { reported, type AttemptProgress } from '../reporting/events.js';
 import { verifyRequiredActivations } from './activation.js';
 import { resolveCollectorRuntime } from './collector-runtime.js';
 import { awaitReadiness } from './readiness.js';
-import { startAttemptSandbox } from './sandbox-start.js';
+import { mockFixtures, startAttemptSandbox, type AttemptMockFixtures } from './sandbox-start.js';
 import { createSandboxTelemetry, type TelemetryAuthorization } from './telemetry.js';
 import { publicTelemetry } from './telemetry-handle.js';
 
@@ -40,7 +40,7 @@ export interface BlackboxAttemptInput extends Partial<
   readonly progress: AttemptProgress;
 }
 
-export interface RunningBlackboxAttempt {
+export interface RunningBlackboxAttempt extends AttemptMockFixtures {
   readonly sandbox: BlackboxSandbox;
   readonly telemetry: BlackboxTelemetry;
   readonly effects: BlackboxEffects;
@@ -242,6 +242,7 @@ export async function acquireBlackboxAttempt(
     });
     return {
       sandbox: publicSandbox,
+      ...mockFixtures(sandbox),
       telemetry: exposedTelemetry,
       effects: ports.createEffects({ sessionId, executionId, telemetry: exposedTelemetry,
         storageDirectory: sandboxTelemetryStorageDirectory({ recordDirectory, sandboxId: executionId }),

@@ -38,6 +38,7 @@ function reportNav(d) {
         ? d.observations.traces.sessionOnly.length : 0, 'branch'),
     navLink('timeline', 'Startup timeline', d.progress.length, 'clock'),
     navLink('resources', 'Resources', d.resources.containers.length, 'stack'),
+    d.mocks && navLink('mocks', 'HTTP mocks', d.mocks.dependencies.length, 'stack'),
     p('Specification', 'rail-label'),
     navLink('manifest', 'Manifest', null, 'file'),
     navLink('clauses', 'Clauses', null, 'shield'),

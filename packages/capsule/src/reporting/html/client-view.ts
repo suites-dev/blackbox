@@ -3,6 +3,7 @@ import { capsuleCausalityScript } from './causality/view.js';
 import { capsuleActivityRowScript } from './activities/row.js';
 import { capsuleObservationPolicyScript } from './observations/policy.js';
 import { capsuleObservationSummaryScript } from './observations/summary.js';
+import { capsuleMocksScript } from './mocks.js';
 import { capsuleRenderScript } from './shell/render.js';
 import { capsuleBindNavigationScript } from './shell/bind-navigation.js';
 import { capsuleShellScript } from './shell-view.js';
@@ -44,6 +45,7 @@ function placeholder(id,eyebrow,heading,copy,label,comment){const section=n('sec
 
 
 ${capsuleBindNavigationScript}
+${capsuleMocksScript}
 ${capsuleRenderScript}
 ${capsuleActivityRowScript}
 ${capsuleActivityListScript}

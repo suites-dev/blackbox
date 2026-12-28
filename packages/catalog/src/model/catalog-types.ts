@@ -35,7 +35,13 @@ export interface CatalogDriverTarget {
 export type CatalogDriverExecution =
   { readonly kind: 'host' } | { readonly kind: 'participant'; readonly participant: string };
 
-export interface CatalogEntry {
+export interface CatalogMock {
+  readonly participant: string;
+  readonly environment: string;
+}
+
+export type CatalogEntry = CatalogEntryFields | (CatalogEntryFields & { readonly mocks: Readonly<Record<string, CatalogMock>> });
+interface CatalogEntryFields {
   readonly kind: CatalogEntryKind;
   readonly acquisition: {
     readonly adapter: 'docker-compose@1';
@@ -105,7 +111,8 @@ export interface CatalogEntrySummary {
 }
 
 /** Structural handoff to the catalog-independent sandbox package. */
-export interface CatalogSandboxInput {
+export type CatalogSandboxInput = CatalogSandboxInputFields | (CatalogSandboxInputFields & { readonly mocks: Readonly<Record<string, CatalogMock & { readonly service: string }>> });
+interface CatalogSandboxInputFields {
   readonly catalogEntryId: string;
   readonly projectDirectory: string;
   readonly composeFiles: readonly string[];

@@ -189,6 +189,7 @@ export interface VerificationSection {
 export interface EvidenceRef {
   readonly id: Digest;
   readonly kind:
+    | 'mock-interactions'
     | 'assertion-evidence'
     | 'final-snapshot'
     | 'collector-lifecycle'

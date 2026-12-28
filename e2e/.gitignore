@@ -1,5 +1,10 @@
 .blackbox/*
 !.blackbox/catalog/
+!.blackbox/mocks/
+.blackbox/mocks/*
+!.blackbox/mocks/*.ts
+.agents/skills/mocks/
+.blackbox-mocks-*.json
 !.blackbox/clients/
 .blackbox/clients/*
 !.blackbox/clients/*.ts

@@ -25,6 +25,12 @@ export interface SandboxStartInput {
   readonly progress: SandboxProgressMode;
 }
 
+// The Compose create preflight builds only explicitly named targets. A dependent
+// service may need a build but must never be inspected as an instrumented application.
 export type SandboxServiceSelection =
+ | SandboxSelection
+ | (SandboxSelection & { readonly preparationServices: readonly string[] });
+
+type SandboxSelection =
   | { readonly kind: 'selected'; readonly services: readonly string[] }
   | { readonly kind: 'all'; readonly declaredServices: readonly string[] };

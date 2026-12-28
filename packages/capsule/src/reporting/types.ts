@@ -1,3 +1,4 @@
+import type { CapsuleMockEvidence } from '../model/mock-history.js';
 import type { CapsuleActivityReport } from '../model/execution/activity.js';
 import type {
   CapsuleAvailability,
@@ -164,7 +165,7 @@ export type CapsuleReportObservationPolicy =
  * The report's operational body. Reports written before the causal fields existed lack
  * them; a reader must accept those.
  */
-export interface CapsuleReportBody {
+export interface CapsuleReportBody extends CapsuleMockEvidence {
   readonly schemaVersion: 1;
   readonly kind: 'capsule-operational-report';
   /** When this snapshot was written; absent from reports written before it was recorded. */

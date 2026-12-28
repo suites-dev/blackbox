@@ -118,6 +118,14 @@ export async function settleAttempt(input: {
   const stimuli = completedAttemptStimuli(attempt.effects);
   const recorded = recordedAttemptStimuli(attempt.effects);
   closeBlackboxEffects(attempt.effects);
+  // Each controller belongs to the sandbox. Read it before cleanup revokes access.
+  if (attempt.mocks !== undefined) {
+    try {
+      await input.report.mockInteractions(await attempt.mocks.capture());
+    } catch {
+      input.report.emit('mock-interactions', 'failed', 'could not attach mock interactions');
+    }
+  }
   // After cleanup the collector has stopped, so this read is final. It also runs when cleanup failed,
   // where the collector's own state is what the snapshot reports.
   await finalizeAttempt(input.product, {

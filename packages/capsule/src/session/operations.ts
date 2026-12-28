@@ -47,6 +47,7 @@ function execResult(
         sessionId,
         error: response.error,
       };
+    case 'mock-response':
     case 'stop-response':
       throw new Error('Capsule manager returned a stop response for exec');
     default:
@@ -153,12 +154,13 @@ export async function stopCapsule(input: CapsuleStopInput): Promise<CapsuleStopR
         kind: 'capsule-operation-failed',
         operation: 'stop',
         sessionId: input.sessionId,
-        error: record.cleanup.kind === 'failed'
-          ? record.cleanup.error
-          : {
-              name: 'CapsuleCleanupUnavailable',
-              message: 'Capsule cleanup did not reach a terminal result',
-            },
+        error:
+          record.cleanup.kind === 'failed'
+            ? record.cleanup.error
+            : {
+                name: 'CapsuleCleanupUnavailable',
+                message: 'Capsule cleanup did not reach a terminal result',
+              },
       };
     }
     if (record.state !== 'running' && record.state !== 'stop-failed') {
@@ -188,6 +190,7 @@ export async function stopCapsule(input: CapsuleStopInput): Promise<CapsuleStopR
           sessionId: input.sessionId,
           error: response.error,
         };
+      case 'mock-response':
       case 'exec-response':
         throw new Error('Capsule manager returned an exec response for stop');
       default:

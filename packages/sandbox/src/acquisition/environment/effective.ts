@@ -92,7 +92,9 @@ export async function inspectEffectiveParticipantEnvironmentsWithPorts(input: {
       }
     | { readonly kind: 'failed'; readonly error: unknown };
   try {
-    await input.compose.createMany(services, composeOptions(input.request, ['--build']));
+    const selection = input.request.serviceSelection;
+    const preparation = 'preparationServices' in selection ? selection.preparationServices : [];
+    await input.compose.createMany([...services,...preparation], composeOptions(input.request, ['--build']));
     outcome = {
       kind: 'succeeded',
       value: await inspectCreatedEnvironments({

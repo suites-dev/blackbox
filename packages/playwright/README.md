@@ -149,6 +149,45 @@ reasons. Setup failure also attempts cleanup before surfacing the error.
   inconclusive, including under negation; an observed operation does not prove
   durable state.
 
+## HTTP mocks
+
+Select a system with a catalog binding for each dependency you need. The service
+must use the redirected endpoint. Requesting `mocks` without a binding fails
+before the test runs. Each retry starts with its own Sandbox and journal.
+
+For example, with a `stripe` binding and a named response in `.blackbox/mocks/stripe.ts`:
+
+```ts
+import { expect, test } from '@suites/blackbox-playwright';
+import { declined } from '../.blackbox/mocks/stripe.js';
+
+test.system.sandbox('checkout', (suite) => {
+  suite.test('handles a declined payment', async ({ mocks, request }) => {
+    await mocks.use(declined);
+    const response = await request.post('/checkout', { data: { amount: 100 } });
+    expect(response.status()).toBe(402);
+    expect((await mocks.stripe.calls()).total).toBe(1);
+  });
+});
+```
+
+An inline alternative is
+`await mocks.stripe.post('/v1/payment_intents').reply(402, { reason: 'declined' })`.
+Use `await mocks.stripe.reset()` to clear the response and journal and return
+the pre-reset journal. Await each operation before making the next request.
+Names are resolved at runtime. The fixture supplies typed methods for each client.
+
+The `blackbox-mock-interactions` attachment records calls observed in this
+Sandbox up to the final read before teardown. Calls may include background work.
+A match carries no attribution to a specific stimulus and makes no assertion.
+Check expected calls and application outcomes explicitly. The behavior envelope,
+when enabled, references the attachment by digest.
+
+The attachment includes up to 16 dependencies, four recent pre-reset journals
+per dependency and 32 recent calls per journal. It retains method, path, status,
+sequence and match state. Keep secrets out of route paths. Omission counts,
+uncertain resets and an unavailable final journal indicate incomplete evidence.
+
 ## Execution reporting
 
 Playwright's native reporter owns test progress, steps, colors, errors, and the

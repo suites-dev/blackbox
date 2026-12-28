@@ -10,7 +10,17 @@ import type {
 } from './model/execution/interaction.js';
 import type { RuntimeActivationAdapter } from '@suites/blackbox-instrumentation';
 
+export interface MockRequest {
+  readonly kind: 'mock-request';
+  readonly requestId: string;
+  readonly sessionId: string;
+  readonly operation: 'list' | 'calls' | 'use' | 'reset';
+  readonly dependency: string | null;
+  readonly definition: string | null;
+}
+
 export type CapsuleManagerRequest =
+  | MockRequest
   | {
       readonly kind: 'exec-request';
       readonly requestId: string;
@@ -64,6 +74,7 @@ export type CapsuleManagerControlFrame =
 export type CapsuleManagerClientFrame = CapsuleManagerRequest | CapsuleManagerControlFrame;
 
 export type CapsuleManagerResponse =
+  | { readonly kind: 'mock-response'; readonly requestId: string; readonly result: unknown }
   | {
       readonly kind: 'exec-response';
       readonly requestId: string;

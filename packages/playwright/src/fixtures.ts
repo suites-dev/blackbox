@@ -97,6 +97,17 @@ async function runClientFixture(input: RunClientFixtureInput): Promise<void> {
   });
 }
 
+async function mocksFixture(
+  { _blackboxAttempt }: Pick<PrivateFixtures, '_blackboxAttempt'>,
+  use: (mocks: BlackboxTestFixtures['mocks']) => Promise<void>,
+): Promise<void> {
+  const { mocks } = selectedAttempt(_blackboxAttempt, 'mocks');
+  if (mocks === undefined) {
+    throw new Error('The selected Blackbox catalog entry has no HTTP mock bindings');
+  }
+  await use(mocks.fixture);
+}
+
 async function stepFixture(
   { _blackboxAttempt }: Pick<PrivateFixtures, '_blackboxAttempt'>,
   use: (step: BlackboxStep) => Promise<void>,
@@ -207,6 +218,7 @@ export function createBlackboxTest(
     ],
     request: requestFixtureFor(activeAttempts),
     step: stepFixture,
+    mocks: mocksFixture,
     sandbox: async ({ _blackboxAttempt }, use) => {
       await use(selectedAttempt(_blackboxAttempt, 'sandbox').sandbox);
     },

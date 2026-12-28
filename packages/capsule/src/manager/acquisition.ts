@@ -10,7 +10,7 @@ import type {
   CapsuleReadinessDetails,
 } from '../model/environment.js';
 import { CapsuleStageError, emitProgress, runStartStage } from './progress.js';
-import type { CapsuleManagerPorts } from './ports.js';
+import { startMockSandbox, type CapsuleManagerPorts } from './ports.js';
 import { sandboxProgressBridge } from './sandbox-progress.js';
 import { verifyRequiredInstrumentationActivations } from './activation/verification.js';
 import { capsuleSandboxTelemetry, type CapsuleTelemetryAuthorization } from './telemetry.js';
@@ -130,25 +130,29 @@ export async function startPlannedSandbox(input: PlannedSandboxInput): Promise<{
   const started = Date.now();
   const operation = runStartStage('acquisition', async () => {
     const telemetry = await capsuleSandboxTelemetry(input);
-    return input.ports.sandbox.start({
-      sandbox: {
-        sandboxId: input.bootstrap.executionId,
-        projectDirectory: input.plan.projectDirectory,
-        composeFiles: input.plan.composeFiles,
-        recordDirectory: capsuleSandboxRecordDirectory(input.bootstrap),
-        environment: { ...input.plan.environment, ...input.bootstrap.environment },
-        serviceSelection: { kind: 'selected', services: input.plan.services },
-        endpoints: input.plan.endpoints.map(({ name, service, containerPort }) => ({
-          name,
-          service,
-          containerPort,
-        })),
-        startupTimeoutMs,
-        stopTimeoutMs: 60_000,
-        telemetry,
+    return startMockSandbox(
+      {
+        sandbox: {
+          sandboxId: input.bootstrap.executionId,
+          projectDirectory: input.plan.projectDirectory,
+          composeFiles: input.plan.composeFiles,
+          recordDirectory: capsuleSandboxRecordDirectory(input.bootstrap),
+          environment: { ...input.plan.environment, ...input.bootstrap.environment },
+          serviceSelection: { kind: 'selected', services: input.plan.services },
+          endpoints: input.plan.endpoints.map(({ name, service, containerPort }) => ({
+            name,
+            service,
+            containerPort,
+          })),
+          startupTimeoutMs,
+          stopTimeoutMs: 60_000,
+          telemetry,
+        },
+        progress: progress.mode,
       },
-      progress: progress.mode,
-    });
+      'mocks' in input.plan ? input.plan.mocks : undefined,
+      (request) => input.ports.sandbox.start(request),
+    );
   });
   let sandbox: SandboxHandle;
   try {

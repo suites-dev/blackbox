@@ -10,7 +10,7 @@
 // version recorded in lerna.json.
 
 import { execFile } from 'node:child_process';
-import { chmod, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -204,6 +204,23 @@ async function main() {
       cwd: projectRoot,
       env: { ...process.env, NPM_CONFIG_REGISTRY: registry, NPM_CONFIG_CACHE: npmCache },
     });
+
+    if (process.env.BLACKBOX_TEST_MOCKS === '1') {
+      const env = { ...process.env, NPM_CONFIG_REGISTRY: registry, NPM_CONFIG_CACHE: npmCache };
+      await execute(blackboxBin, ['mocks', 'install', '--json'], {
+        cwd: projectRoot,
+        env,
+      });
+      // Definitions execute from the consumer project, outside the throwaway CLI's
+      // dependency tree. Resolve authored imports from the actual packed installation.
+      const modules = join(projectRoot, '.blackbox', 'mocks', 'node_modules');
+      await symlink(join(consumerRoot, 'node_modules'), modules, 'dir');
+      await execute(blackboxBin, ['mocks', 'list', 'payment', '--json'], { cwd: projectRoot, env });
+      await execute(blackboxBin, ['skills', 'install', 'mocks', '--codex', '--json'], {
+        cwd: projectRoot,
+        env,
+      });
+    }
 
     await mkdir(artifactRoot, { recursive: true });
     await mkdir(driverDirectory, { recursive: true });

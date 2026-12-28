@@ -116,3 +116,19 @@ describe('source capture of special files', () => {
     expect(clean.source.workingTree.state).toBe('clean');
   });
 });
+
+it('excludes per-run mock overlays from a nested project but fingerprints authored definitions', async () => {
+  const root = await repo();
+  const project = join(root, 'e2e');
+  await mkdir(join(project, '.blackbox/tmp'), { recursive: true });
+  const baseline = await source(project);
+  const file = join(project, '.blackbox/tmp/mock-peer.json');
+  await writeFile(file, 'first');
+  expect((await source(project)).source.fingerprint).toBe(baseline.source.fingerprint);
+  await writeFile(file, 'second');
+  expect((await source(project)).changedPaths).toEqual([]);
+  await mkdir(join(project, '.blackbox/mocks'));
+  await writeFile(join(project, '.blackbox/mocks/payment.ts'), 'export const payment = 1');
+  expect((await source(project)).changedPaths).toEqual(['e2e/.blackbox/mocks/payment.ts']);
+  expect((await source(project)).source.fingerprint).not.toBe(baseline.source.fingerprint);
+});

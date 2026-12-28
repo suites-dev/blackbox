@@ -3,6 +3,7 @@ import { relative } from 'node:path';
 
 import type { TestInfo } from '@playwright/test';
 import type { RecordedStimuli } from '../effects/attempt-effects.js';
+import type { MockInteractions } from '../runtime/mocks/attempt.js';
 import type { EffectAssertionReport } from '../effects/runtime.js';
 import type { BlackboxSandbox, BlackboxTelemetry } from '../types.js';
 
@@ -20,7 +21,7 @@ import { reportText, reportTextLimit } from './text.js';
 import { sandboxLifecycleEnabled } from './options.js';
 
 export interface AttachedEvidence {
-  readonly kind: 'assertion-evidence' | 'final-snapshot';
+  readonly kind: 'assertion-evidence' | 'final-snapshot' | 'mock-interactions';
   readonly name: string;
   readonly sequence: number;
   readonly digest: Digest;
@@ -122,6 +123,25 @@ export class AttemptReport implements AttemptProgress {
 
   private sanitize(detail: string): string {
     return reportText(this.secrets.redact(detail));
+  }
+
+  async mockInteractions(snapshot: MockInteractions): Promise<void> {
+    const name = 'blackbox-mock-interactions';
+    const observation = {
+      schemaVersion: 1,
+      kind: 'mock-interactions',
+      scope: 'sandbox',
+      owner: { ...this.identity, testId: this.testInfo.testId, retry: this.testInfo.retry },
+      ...snapshot,
+    };
+    const body = JSON.stringify(observation, (_key, value: unknown) =>
+      typeof value === 'string' ? this.sanitize(value) : value,
+    );
+    await this.testInfo.attach(name, { contentType: 'application/json', body });
+    this.evidence.push({
+      kind: 'mock-interactions', name, sequence: 1, digest: digestBytes(body),
+      bytes: Buffer.byteLength(body), outcome: 'observed', evaluation: 'none', contractDigest: null,
+    });
   }
 
   async effectAssertion(report: EffectAssertionReport): Promise<void> {

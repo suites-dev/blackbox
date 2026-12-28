@@ -14,6 +14,7 @@ function render(root, d, state = {}) {
     sessionObservations(d, root),
     timeline(d, state.open || []),
     resources(d),
+    mockHistory(d),
     placeholder(
       'manifest',
       'PLACEHOLDER · UNAVAILABLE',

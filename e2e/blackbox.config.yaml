@@ -4,18 +4,18 @@ catalog:
   entries:
     subscription-system:
       kind: system
-      acquisition:
+      acquisition: &subscription-acquisition
         adapter: docker-compose@1
         files:
           - .blackbox/catalog/subscription-system.yml
-      entrypoint:
+      entrypoint: &subscription-entrypoint
         participant: public-api
         protocol: http
         containerPort: 3000
         readiness:
           path: /health
           timeoutMs: 120000
-      participants:
+      participants: &subscription-participants
         public-api:
           service: public-api
           role: entrypoint
@@ -53,7 +53,7 @@ catalog:
           service: localstack
           role: dependency
           runtime: infra
-      drivers:
+      drivers: &subscription-drivers
         public-api:
           kind: project-driver
           runtime: node
@@ -119,6 +119,17 @@ catalog:
           requestBodies: not-captured
           headers: [authorization, cookie, set-cookie]
           dynamicIdentifiers: normalized in effect identities and paths
+    subscription-http-mock:
+      kind: system
+      acquisition: *subscription-acquisition
+      entrypoint: *subscription-entrypoint
+      participants: *subscription-participants
+      drivers: *subscription-drivers
+      observation: *observation
+      mocks:
+        payment:
+          participant: public-api
+          environment: PAYMENT_MOCK_URL
     payment-mock:
       kind: subsystem
       acquisition:
