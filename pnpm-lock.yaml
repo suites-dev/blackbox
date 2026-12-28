@@ -260,6 +260,9 @@ importers:
       '@suites/blackbox-cli-contract':
         specifier: workspace:*
         version: link:../cli-contract
+      '@suites/blackbox-discovery':
+        specifier: workspace:*
+        version: link:../discovery
       '@suites/blackbox-driver':
         specifier: workspace:*
         version: link:../driver
@@ -287,6 +290,9 @@ importers:
       string-width:
         specifier: 8.3.0
         version: 8.3.0
+      yaml:
+        specifier: 2.9.1
+        version: 2.9.1
     devDependencies:
       '@types/node':
         specifier: 'catalog:'

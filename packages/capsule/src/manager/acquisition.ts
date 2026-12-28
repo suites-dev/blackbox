@@ -1,7 +1,7 @@
 import type { CatalogEntry, CatalogSandboxInput } from '@suites/blackbox-catalog';
 import type { SandboxHandle } from '@suites/blackbox-sandbox';
 
-import { awaitReadiness } from '../execution/commands.js';
+import { awaitReadiness, localReadinessUrl } from '../execution/commands.js';
 import type { CapsuleManagerBootstrap } from '../protocol.js';
 import { capsuleSandboxRecordDirectory, recordedError } from '../records.js';
 import type {
@@ -69,7 +69,13 @@ async function verifyReadiness(input: {
   readonly entrypoint: CapsuleEntrypoint;
 }): Promise<CapsuleReadinessDetails> {
   const started = Date.now();
-  const url = new URL(input.entry.entrypoint.readiness.path, `${input.entrypoint.url}/`).toString();
+  const localOnly = 'localOnly' in input.bootstrap && input.bootstrap.localOnly === true;
+  const path = input.entry.entrypoint.readiness.path;
+  const url = (
+    localOnly
+      ? localReadinessUrl(input.entrypoint, path)
+      : new URL(path, `${input.entrypoint.url}/`)
+  ).toString();
   await emitProgress(input.bootstrap, {
     kind: 'readiness-started',
     sessionId: input.bootstrap.sessionId,
@@ -77,11 +83,14 @@ async function verifyReadiness(input: {
     timeoutMs: input.entry.entrypoint.readiness.timeoutMs,
   });
   await runStartStage('readiness', () =>
-    awaitReadiness({
-      entrypoint: input.entrypoint,
-      path: input.entry.entrypoint.readiness.path,
-      timeoutMs: input.entry.entrypoint.readiness.timeoutMs,
-    }),
+    awaitReadiness(
+      {
+        entrypoint: input.entrypoint,
+        path,
+        timeoutMs: input.entry.entrypoint.readiness.timeoutMs,
+      },
+      localOnly,
+    ),
   );
   const readiness = {
     url,

@@ -9,7 +9,7 @@ import type {
   CapsuleManagerRequest,
 } from '../protocol.js';
 import type { CapsuleProgressEmission } from '../progress/store.js';
-import { recordedError } from '../records.js';
+import { recordedError } from '../persistence/recorded-error.js';
 import { handleExec } from './exec-request.js';
 import { ManagerExecutionCoordinator } from './transport/execution.js';
 import { emitProgress } from './progress.js';

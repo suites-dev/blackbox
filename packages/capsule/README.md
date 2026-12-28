@@ -12,6 +12,22 @@ Capsule is the interactive system-test path. Native Playwright fixtures separate
 reuse the Sandbox layer underneath; this package does not provide or wrap their test
 API.
 
+## Standalone operational verification
+
+Use [`blackbox capsule verify`](skills/capsule/references/operational-verification.md) to verify
+one trusted HTTP subsystem against a reviewed discovery inventory, an explicit catalog entry
+and [predeclared requirements](schema/operational-requirements-v1.json). It starts a fresh
+Capsule, samples the owned container, probes the exact response, stops it and checks for
+remaining owned resources. The [JSON receipt](schema/capsule-verification-v1.json) and HTML
+report bind that session to the reviewed inputs. Multiple services and runtime dependency
+edges are blocked. A pass covers only the sampled liveness and health contract.
+
+**Startup compatibility.** All Capsule starts now require the readiness path to stay
+on the acquired origin and return a direct successful response within the configured
+deadline. A catalog relying on a redirect or a different host must point to a direct
+readiness endpoint on the acquired service. The stricter loopback and response body
+requirements apply only to `capsule verify`.
+
 ## Agent skill
 
 Capsule owns the operational agent guidance for lifecycle, execution, observation,

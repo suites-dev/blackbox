@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { normalizeCapsuleActivityName } from '../execution/activity-name.js';
 import { managerInteractiveRequest, managerRequest } from '../ipc/client.js';
 import { readCapsuleProgress } from '../progress/store.js';
+import { readVerificationReport } from '../verification/report/index.js';
 import { projectCapsuleReport } from '../reporting/document.js';
 import { redactStandaloneError } from '../reporting/redaction.js';
 import type { CapsuleReportArtifact, CapsuleReportResult } from '../reporting/types.js';
@@ -153,12 +154,13 @@ export async function stopCapsule(input: CapsuleStopInput): Promise<CapsuleStopR
         kind: 'capsule-operation-failed',
         operation: 'stop',
         sessionId: input.sessionId,
-        error: record.cleanup.kind === 'failed'
-          ? record.cleanup.error
-          : {
-              name: 'CapsuleCleanupUnavailable',
-              message: 'Capsule cleanup did not reach a terminal result',
-            },
+        error:
+          record.cleanup.kind === 'failed'
+            ? record.cleanup.error
+            : {
+                name: 'CapsuleCleanupUnavailable',
+                message: 'Capsule cleanup did not reach a terminal result',
+              },
       };
     }
     if (record.state !== 'running' && record.state !== 'stop-failed') {
@@ -221,9 +223,12 @@ export async function reportCapsule(input: CapsuleReportInput): Promise<CapsuleR
       activities,
     });
     const observations = retained.observations;
+    artifact = 'verification';
+    const verification = await readVerificationReport(projectDirectory, record);
     return {
       kind: 'capsule-report',
       document: projectCapsuleReport({
+        ...(verification && { verification }),
         generatedAt: new Date().toISOString(),
         record,
         activities,

@@ -4,10 +4,11 @@ import { isAbsolute, join, relative, resolve } from 'node:path';
 import { replaceFile } from '@suites/blackbox-sandbox';
 
 import type { CapsuleActivityReport } from './model/execution/activity.js';
-import type { CapsuleRecordedError } from './model/recorded-error.js';
 import { decodeCapsuleActivities } from './persistence/activity-decoder.js';
 import { decodeCapsuleSessionRecord } from './persistence/decoder.js';
 import type { CapsuleSessionRecord } from './persistence/session-record.js';
+
+export { recordedError } from './persistence/recorded-error.js';
 
 export type { CapsuleSessionRecord } from './persistence/session-record.js';
 
@@ -19,12 +20,6 @@ export interface CapsuleSessionSelector {
 export interface CapsuleRecordWriteInput {
   readonly projectDirectory: string;
   readonly record: CapsuleSessionRecord;
-}
-
-export function recordedError(error: unknown): CapsuleRecordedError {
-  return error instanceof Error
-    ? { name: error.name, message: error.message }
-    : { name: 'Error', message: String(error) };
 }
 
 export function capsuleRuntimeRoot(input: { readonly projectDirectory: string }): string {

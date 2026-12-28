@@ -1,3 +1,4 @@
+import { validateReportLink } from '../verification/report/link.js';
 import { capsuleReportClientView } from './html/client-view.js';
 import { escapeHtml } from './html/format.js';
 import type { CapsuleReportActivity, CapsuleReportBody } from './types.js';
@@ -25,6 +26,12 @@ function withoutArgv(activity: CapsuleReportActivity): CapsuleReportActivity {
 /** Render a portable Capsule projection without reading or mutating evidence. */
 export function renderCapsuleHtml(input: CapsuleHtmlInput): string {
   const { report } = input;
+  validateReportLink(
+    'verification' in report ? report.verification : undefined,
+    report.session,
+    report.lifecycle,
+    report.cleanup,
+  );
   const { artifactRoot: _artifactRoot, ...safeSession } = report.session;
   // Command lines are never shown: the embedded copy carries no argv at all.
   const activities = report.activities.map(withoutArgv);

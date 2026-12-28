@@ -1,3 +1,4 @@
+import { validateReportLink } from '../verification/report/link.js';
 import { projectActivityTelemetry } from './telemetry.js';
 import { projectCausality } from './causality/project.js';
 import { projectObservations } from './observations.js';
@@ -144,7 +145,10 @@ export function projectCapsuleReport(input: CapsuleReportProjectionInput): Capsu
   const entrypoint = input.record.entrypoint;
   const readiness = input.record.readiness;
   const session = sessionProjection(input, context);
+  const verification = 'verification' in input ? input.verification : undefined;
+  validateReportLink(verification, session, lifecycle(input.record.state), cleanup);
   const document = {
+    ...(verification && { verification }),
     schemaVersion: 1,
     kind: 'capsule-operational-report',
     generatedAt: input.generatedAt,

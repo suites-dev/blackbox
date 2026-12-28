@@ -9,6 +9,7 @@ import { capsuleProgressSchema } from '../progress/schema.js';
 import {
   capsuleActivitiesSchema,
   capsuleOperationalReportSchema,
+  capsuleVerificationSchema,
   capsuleSessionSchema,
 } from './artifact-schemas.js';
 import { report } from './report.fixture.js';
@@ -16,6 +17,7 @@ import { report } from './report.fixture.js';
 const ajv = new Ajv2020({ strict: true, allErrors: true });
 ajv.addSchema(capsuleProgressSchema);
 ajv.addSchema(capsuleSessionSchema);
+ajv.addSchema(capsuleVerificationSchema);
 ajv.addSchema(capsuleActivitiesSchema);
 
 function schemaValidator(id: string): ValidateFunction {
@@ -26,7 +28,9 @@ function schemaValidator(id: string): ValidateFunction {
   return validator;
 }
 
-const validateSession = schemaValidator('https://suites.dev/blackbox/schemas/capsule-session-v1.json');
+const validateSession = schemaValidator(
+  'https://suites.dev/blackbox/schemas/capsule-session-v1.json',
+);
 const validateActivities = schemaValidator(
   'https://suites.dev/blackbox/schemas/capsule-activities-v1.json',
 );
@@ -62,24 +66,38 @@ function activity(): Extract<CapsuleActivityReport, { readonly kind: 'completed'
   return completedDriverActivity();
 }
 
-
 describe('Capsule session artifact schema', () => {
   it('accepts the retained record and rejects invalid union branches', () => {
     expect(validateSession(session())).toBe(true);
     const base = session();
-    expect(validateSession({
-      ...base,
-      manager: { kind: 'started', pid: 12, identity: {
-        kind: 'socket-instance', instanceId: 'manager-instance-a',
-      } },
-    })).toBe(true);
+    expect(
+      validateSession({
+        ...base,
+        manager: {
+          kind: 'started',
+          pid: 12,
+          identity: {
+            kind: 'socket-instance',
+            instanceId: 'manager-instance-a',
+          },
+        },
+      }),
+    ).toBe(true);
     expect(validateSession({ ...base, manager: { kind: 'started', pid: 12 } })).toBe(true);
     for (const invalid of [
       { ...base, description: { kind: 'omitted', value: 'not allowed' } },
       { ...base, manager: { kind: 'started' } },
-      { ...base, manager: { kind: 'started', pid: 12, identity: {
-        kind: 'socket-instance', instanceId: '',
-      } } },
+      {
+        ...base,
+        manager: {
+          kind: 'started',
+          pid: 12,
+          identity: {
+            kind: 'socket-instance',
+            instanceId: '',
+          },
+        },
+      },
       { ...base, entrypoint: { kind: 'unknown' } },
       { ...base, cleanup: { kind: 'failed' } },
       { ...base, state: 'running' },
@@ -131,7 +149,9 @@ describe('Capsule activities artifact schema', () => {
 describe('Capsule operational report schema: #111 additions', () => {
   it('reads reports written before snapshot time, policy and failure causes were kept', () => {
     const earlier = Object.fromEntries(
-      Object.entries(report()).filter(([key]) => key !== 'generatedAt' && key !== 'observationPolicy'),
+      Object.entries(report()).filter(
+        ([key]) => key !== 'generatedAt' && key !== 'observationPolicy',
+      ),
     );
     expect(validateReport(earlier)).toBe(true);
     const boundary = { id: 'effects.http', kind: 'http', authoritativeFor: ['HTTP'] };
@@ -165,11 +185,10 @@ describe('Capsule operational report schema: #111 additions', () => {
     };
     expect(validateReport(current)).toBe(true);
     const verdict = { ...boundary, required: true, status: 'satisfied' };
-    expect(validateReport({ ...current, observationPolicy: { ...policy, boundaries: [verdict] } })).toBe(
-      false,
-    );
+    expect(
+      validateReport({ ...current, observationPolicy: { ...policy, boundaries: [verdict] } }),
+    ).toBe(false);
   });
-
 });
 
 describe('Capsule operational report schema', () => {

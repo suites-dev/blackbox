@@ -5,6 +5,7 @@ import { capsuleProgressSchema } from '../progress/schema.js';
 import {
   capsuleActivitiesSchema,
   capsuleOperationalReportSchema,
+  capsuleVerificationSchema,
   capsuleSessionSchema,
 } from './artifact-schemas.js';
 import { report } from './report.fixture.js';
@@ -12,6 +13,7 @@ import { report } from './report.fixture.js';
 const ajv = new Ajv2020({ strict: true, allErrors: true });
 ajv.addSchema(capsuleProgressSchema);
 ajv.addSchema(capsuleSessionSchema);
+ajv.addSchema(capsuleVerificationSchema);
 ajv.addSchema(capsuleActivitiesSchema);
 const validateReport = ajv.compile(capsuleOperationalReportSchema);
 

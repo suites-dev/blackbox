@@ -40,7 +40,7 @@ function memberCount(source: string): number {
   return count;
 }
 
-export function parseInfrastructureInventory(source: string): InfrastructureInventory {
+export function parseDiscoveryJson(source: string): unknown {
   requireInventory(
     typeof source === 'string' && Buffer.byteLength(source) <= INFRASTRUCTURE_INVENTORY_MAX_BYTES,
     'Inventory must be a JSON string of at most 1 MiB.',
@@ -58,5 +58,9 @@ export function parseInfrastructureInventory(source: string): InfrastructureInve
     throw new InfrastructureInventoryError('Invalid or excessively nested inventory JSON.');
   }
   requireInventory(memberCount(source) === members, 'Duplicate inventory member.');
-  return validateInfrastructureInventory(input);
+  return input;
+}
+
+export function parseInfrastructureInventory(source: string): InfrastructureInventory {
+  return validateInfrastructureInventory(parseDiscoveryJson(source));
 }

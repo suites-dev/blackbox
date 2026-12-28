@@ -9,6 +9,10 @@ Read [capabilities](references/capabilities.md),
 [permissions](references/permissions.md) and the
 [validation sequence](diagrams/capsule-sequence.mmd).
 
+For a standalone HTTP subsystem, follow [operational verification](references/operational-verification.md)
+to check reviewed requirements and retain a fresh attempt with cleanup evidence.
+Multi-service environments and behavior tests need separate procedures.
+
 ## Commands
 
 Run them as `blackbox capsule <command>`. `up`, `run`, `show`, `down`, `ls`, `use` and `report` also exist
@@ -17,6 +21,7 @@ without `capsule`; `report export` and `report serve` exist only as `capsule rep
 
 | Command         | Args                                    | Flags that matter                                                                                                                                                       | ID                                                                                                                                     |
 | --------------- | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `verify`        | none                                    | `--inventory <file>`, `--entry <id>`, `--requirements <file>`, `--json`                                                                                                 | Uses a fresh session and returns retained JSON and HTML paths                                                                          |
 | `up`            | `[system]` (catalog default if omitted) | `--title`, `--description`, `--env KEY=VALUE` (repeatable), `--json`, `--non-interactive`                                                                               | Returns `sessionId` (also `capsule`); makes it current                                                                                 |
 | `run`           | `-- <command...>`                       | `--via <driver>`, `--session <id>`, `--name`, `--purpose setup\|stimulus\|inspection` (default `stimulus`), `--wait <ms>`, `--allow-untraced`, `--raw-output`, `--json` | Takes a capsule ID (`--session`, else `BLACKBOX_CAPSULE`, else current); returns `activityId`                                          |
 | `show`          | `<id>` (required)                       | `--session`, `--timeline`, `--spans`, `--full`, `--json`                                                                                                                | Takes a capsule, activity (6+ char prefix) or trace ID                                                                                 |

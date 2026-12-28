@@ -18,7 +18,10 @@ import { waitForStartup } from './startup/wait-for-startup.js';
 
 export { deliverProgress } from './startup/wait-for-startup.js';
 
-async function launchManager(bootstrap: CapsuleManagerBootstrap): Promise<ChildProcess> {
+async function launchManager(
+  bootstrap: CapsuleManagerBootstrap,
+  localOnly: boolean,
+): Promise<ChildProcess> {
   const managerPath = fileURLToPath(new URL('../manager-entry.js', import.meta.url));
   const child = spawn(process.execPath, [managerPath], {
     detached: true,
@@ -27,7 +30,7 @@ async function launchManager(bootstrap: CapsuleManagerBootstrap): Promise<ChildP
   child.stdin.on('error', () => undefined);
   await new Promise<void>((resolve, reject) => {
     child.once('error', reject);
-    child.stdin.end(JSON.stringify(bootstrap), () => {
+    child.stdin.end(JSON.stringify({ ...bootstrap, localOnly }), () => {
       child.unref();
       resolve();
     });
@@ -96,15 +99,12 @@ export async function reserveCapsuleRecord(input: {
   throw new Error('Could not reserve a unique Capsule session identity');
 }
 
-async function admitAndLaunch(
+async function launchAdmitted(
   input: CapsuleStartInput,
   projectDirectory: string,
-): Promise<{ readonly manager: ChildProcess; readonly sessionId: string }> {
-  const record = await reserveCapsuleRecord({
-    start: input,
-    projectDirectory,
-    generateIdentity: generateCapsuleIdentity,
-  });
+  record: CapsuleSessionRecord,
+  localOnly: boolean,
+): Promise<ChildProcess> {
   const sessionId = record.sessionId;
   await appendCapsuleProgress({
     projectDirectory,
@@ -124,30 +124,41 @@ async function admitAndLaunch(
     updatedAt: new Date().toISOString(),
   } satisfies CapsuleSessionRecord;
   await writeCapsuleRecord({ projectDirectory, record: managerStarting });
-  const manager = await launchManager({
-    projectDirectory,
-    sessionId,
-    executionId: record.executionId,
-    systemId: input.systemId,
-    environment: { ...input.environment },
-    runtimeActivationAdapters: input.runtimeActivationAdapters,
-  });
+  const manager = await launchManager(
+    {
+      projectDirectory,
+      sessionId,
+      executionId: record.executionId,
+      systemId: input.systemId,
+      environment: { ...input.environment },
+      runtimeActivationAdapters: input.runtimeActivationAdapters,
+    },
+    localOnly,
+  );
   await appendCapsuleProgress({
     projectDirectory,
     sessionId,
     event: { kind: 'manager-spawned', sessionId, managerPid: manager.pid ?? -1 },
   });
-  return { manager, sessionId };
+  return manager;
 }
 
-export async function startCapsule(input: CapsuleStartInput): Promise<CapsuleStartResult> {
+export async function startCapsule(
+  input: CapsuleStartInput,
+  localOnly = false,
+): Promise<CapsuleStartResult> {
   let sessionId = 'unadmitted-capsule';
   try {
     const projectDirectory = await canonicalProjectDirectory(input.projectDirectory);
-    const admitted = await admitAndLaunch(input, projectDirectory);
-    sessionId = admitted.sessionId;
+    const record = await reserveCapsuleRecord({
+      start: input,
+      projectDirectory,
+      generateIdentity: generateCapsuleIdentity,
+    });
+    sessionId = record.sessionId;
+    const manager = await launchAdmitted(input, projectDirectory, record, localOnly);
     const started = await waitForStartup(
-      { projectDirectory, sessionId, manager: admitted.manager, progress: input.progress },
+      { projectDirectory, sessionId, manager, progress: input.progress },
       {
         readProgress: readCapsuleProgress,
         readRecord: readCapsuleRecord,

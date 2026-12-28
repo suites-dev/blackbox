@@ -41,6 +41,14 @@
       "types": "./dist/skills.d.ts",
       "import": "./dist/skills.js",
       "default": "./dist/skills.js"
+    },
+    "./schema/capsule-verification-v1.json": "./schema/capsule-verification-v1.json",
+    "./schema/operational-requirements-v1.json": "./schema/operational-requirements-v1.json",
+    "./verification/report": {
+      "blackbox-source": "./src/verification/report/index.ts",
+      "types": "./dist/verification/report/index.d.ts",
+      "import": "./dist/verification/report/index.js",
+      "default": "./dist/verification/report/index.js"
     }
   },
   "scripts": {
@@ -81,6 +89,7 @@
     "@oclif/core": "^5.1.0",
     "@suites/blackbox-catalog": "workspace:*",
     "@suites/blackbox-cli-contract": "workspace:*",
+    "@suites/blackbox-discovery": "workspace:*",
     "@suites/blackbox-driver": "workspace:*",
     "@suites/blackbox-instrumentation": "workspace:*",
     "@suites/blackbox-otel-collector": "workspace:*",
@@ -89,7 +98,8 @@
     "@suites/blackbox-skills": "workspace:*",
     "@suites/blackbox-telemetry": "workspace:*",
     "ajv": "8.20.0",
-    "string-width": "8.3.0"
+    "string-width": "8.3.0",
+    "yaml": "2.9.1"
   },
   "devDependencies": {
     "@types/node": "catalog:",

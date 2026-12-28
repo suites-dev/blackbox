@@ -30,6 +30,11 @@ export {
   INFRASTRUCTURE_INVENTORY_MAX_BYTES,
   InfrastructureInventoryError,
   parseInfrastructureInventory,
+  parseDiscoveryJson,
   validateInfrastructureInventory,
   type InfrastructureInventory,
 } from './inventory/index.js';
+export {
+  projectFile as resolveDiscoveryFile,
+  readDocument as readDiscoveryDocument,
+} from './inventory/project-file.js';

@@ -321,6 +321,77 @@ jobs:
             [[ "$outcome" == success ]] || exit 1
           done
 
+  verification:
+    name: Capsule standalone operational verification
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      NO_COLOR: 1
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.target_branch || github.ref }}
+
+      - name: Configure Docker Hub mirror
+        uses: ./.github/actions/docker-hub-mirror
+
+      - name: Setup toolchain
+        id: setup
+        uses: ./.github/actions/setup
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          pnpm-version: ${{ env.PNPM_VERSION }}
+
+      - name: Download the test registry storage
+        uses: actions/download-artifact@v8
+        with:
+          name: ${{ env.BUILD_ARTIFACT }}
+          path: ${{ runner.temp }}/registry-storage
+
+      - name: Serve the test registry
+        uses: ./.github/actions/registry
+        with:
+          storage: ${{ runner.temp }}/registry-storage
+
+      - name: Install the published packages into a consumer project
+        timeout-minutes: 10
+        run: pnpm run prepare:consumer
+
+      - name: Check healthy, interrupted, concurrent, repeat and wrong-body attempts
+        id: verification
+        timeout-minutes: 20
+        run: node demo/support/capsule-verify.mjs </dev/null
+
+      - name: Retain scoped verification receipts and reports
+        id: reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: capsule-verification
+          if-no-files-found: error
+          path: |
+            e2e/test-results/capsule-verify/receipt.json
+            e2e/test-results/capsule-verify/*/verification.json
+            e2e/test-results/capsule-verify/*/verification.html
+            e2e/test-results/capsule-verify/*/capsule-report.json
+            e2e/test-results/capsule-verify/*/capsule-report.html
+
+      - name: Stop the registry
+        if: always()
+        run: docker rm --force blackbox-test-registry
+
+      - name: Enforce lane outcomes
+        if: always()
+        env:
+          OUTCOMES: ${{ steps.setup.outcome }} ${{ steps.verification.outcome }} ${{ steps.reports.outcome }}
+        run: |
+          for outcome in $OUTCOMES; do
+            [[ "$outcome" == success ]] || exit 1
+          done
+
   # One runner per golden journey. The list comes from the checkout, so a new
   # golden cannot be left out of the matrix, and each leg keeps --repeat 2.
   journeys:
@@ -724,6 +795,7 @@ jobs:
         transport,
         demo,
         storyboard,
+        verification,
         journeys,
         playwright,
         feature-contract,
@@ -741,6 +813,7 @@ jobs:
           BUILD_RESULT: ${{ needs.build.result }}
           TRANSPORT_RESULT: ${{ needs.transport.result }}
           DEMO_RESULT: ${{ needs.demo.result }}
+          VERIFICATION_RESULT: ${{ needs.verification.result }}
           STORYBOARD_RESULT: ${{ needs.storyboard.result }}
           JOURNEYS_RESULT: ${{ needs.journeys.result }}
           FEATURE_CONTRACT_RESULT: ${{ needs.feature-contract.result }}
@@ -751,7 +824,7 @@ jobs:
         run: |
           failed=0
           for lane in "build=$BUILD_RESULT" "transport=$TRANSPORT_RESULT" "demo=$DEMO_RESULT" \
-            "storyboard=$STORYBOARD_RESULT" "journeys=$JOURNEYS_RESULT" \
+            "storyboard=$STORYBOARD_RESULT" "verification=$VERIFICATION_RESULT" "journeys=$JOURNEYS_RESULT" \
             "feature-contract=$FEATURE_CONTRACT_RESULT" "feature-cli=$FEATURE_CLI_RESULT" "playwright=$PLAYWRIGHT_RESULT" "skills=$SKILLS_RESULT" "sandbox=$SANDBOX_RESULT"; do
             name="${lane%%=*}"
             result="${lane#*=}"

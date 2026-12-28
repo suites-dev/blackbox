@@ -127,3 +127,12 @@ it rewrites unrelated package files. No product test run is implied by docs chec
 
 If manifests, runner discovery, workflow commands, or evidence formats change,
 update these instructions in the same task. Record unavailable lanes explicitly.
+
+For standalone operational verification, run `pnpm test` for the preflight, probe,
+cleanup and report contracts. The E2E verification job uses an isolated disposable
+registry and Docker. After preparing its published consumer with `pnpm run prepare:consumer`,
+run `node demo/support/capsule-verify.mjs </dev/null` from the repository root.
+Inspect the `capsule-verification` artifact for a stale-input refusal, separate healthy,
+interrupted, surviving concurrent, repeat and wrong-body attempts, matching session
+IDs in both report formats and scoped resource cleanup. Keep raw logs and experiment
+directories out of that artifact.

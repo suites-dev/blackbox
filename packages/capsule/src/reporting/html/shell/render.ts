@@ -1,4 +1,13 @@
 export const capsuleRenderScript = `
+function operationalVerification(v) {
+  const section = n('section','section');
+  add(section, n('h2','','Operational verification · '+v.verdict),p(v.participantId+' · '+v.checkedAt+' · Cleanup: '+v.cleanup));
+  for (const check of v.checks) {
+    add(section,p(check.participant+' · Expected: '+check.expectation+' · Actual: '+check.actual+' · '+check.status));
+  }
+  add(section,p('Only the listed checks were assessed. Application behavior and later availability remain unverified.'));
+  return section;
+}
 function render(root, d, state = {}) {
   assertReport(d);
   const view = n('div', 'capsule-view'),
@@ -10,6 +19,7 @@ function render(root, d, state = {}) {
   add(
     sections,
     overview(d),
+    d.verification && operationalVerification(d.verification),
     activities(d, state.open || [], root),
     sessionObservations(d, root),
     timeline(d, state.open || []),

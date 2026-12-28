@@ -1,3 +1,4 @@
+import Verify from './commands/capsule/verify.js';
 import Down from './commands/capsule/down.js';
 import Ls from './commands/capsule/ls.js';
 import Report from './commands/report.js';
@@ -25,6 +26,7 @@ export const COMMANDS = {
   history: History,
   observations: Observations,
   'capsule:up': Up,
+  'capsule:verify': Verify,
   'capsule:run': Run,
   'capsule:down': Down,
   'capsule:show': Show,
