@@ -4,7 +4,7 @@ import type { ValidateFunction } from 'ajv';
 
 import type { CapsuleSessionRecord } from '../records.js';
 import type { CapsuleActivityReport } from '../model/execution/activity.js';
-import { activeTelemetry, completedDriverActivity } from '../persistence/testing/record.fixture.js';
+import { activeTelemetry, completedDriverActivity, retainedRecord } from '../persistence/testing/record.fixture.js';
 import { capsuleProgressSchema } from '../progress/schema.js';
 import {
   capsuleActivitiesSchema,
@@ -38,27 +38,13 @@ const validateReport = ajv.compile(capsuleOperationalReportSchema);
 
 function session(): CapsuleSessionRecord {
   return {
-    schemaVersion: 1,
-    sessionId: 'quiet-river-ada',
+    ...retainedRecord('/tmp'),
     executionId: 'execution-1',
-    system: 'orders',
     title: 'Orders exploration',
-    description: { kind: 'omitted' },
-    state: 'admitted',
-    revision: 0,
     admittedAt: '2026-09-24T00:00:00.000Z',
     updatedAt: '2026-09-24T00:00:00.000Z',
-    manager: { kind: 'not-started' },
     socketPath: '/tmp/capsule.sock',
-    entrypoint: { kind: 'unavailable' },
-    containers: [],
-    cleanup: { kind: 'not-attempted' },
-    failure: { kind: 'none' },
-    composeProject: { kind: 'unavailable' },
     artifactRoot: '/tmp/capsule',
-    networks: [],
-    volumes: [],
-    readiness: { kind: 'unavailable' },
   };
 }
 

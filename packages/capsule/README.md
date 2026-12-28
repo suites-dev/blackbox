@@ -19,8 +19,8 @@ one trusted HTTP subsystem against a reviewed discovery inventory, an explicit c
 and [predeclared requirements](schema/operational-requirements-v1.json). It starts a fresh
 Capsule, samples the owned container, probes the exact response, stops it and checks for
 remaining owned resources. The [JSON receipt](schema/capsule-verification-v1.json) and HTML
-report bind that session to the reviewed inputs. Multiple services and runtime dependency
-edges are blocked. A pass covers only the sampled liveness and health contract.
+report bind that session to the reviewed inputs. Verification blocks multiple services, catalog
+mock bindings and runtime dependencies. A pass covers only the sampled liveness and health contract.
 
 **Startup compatibility.** All Capsule starts now require the readiness path to stay
 on the acquired origin and return a direct successful response. Ordinary starts keep their

@@ -53,12 +53,14 @@ function scope(inventory: InfrastructureInventory, entry: CatalogEntry, particip
     'single-subsystem-service-required',
   );
   requireScope(
-    Object.values(inventory.edges).every(
-      (edge) =>
-        edge.from === participantId &&
-        edge.phase === 'build' &&
-        inventory.nodes[edge.to].kind === 'resource',
-    ),
+    // A catalog binding adds a peer even when Compose declares only one service.
+    !('mocks' in entry) &&
+      Object.values(inventory.edges).every(
+        (edge) =>
+          edge.from === participantId &&
+          edge.phase === 'build' &&
+          inventory.nodes[edge.to].kind === 'resource',
+      ),
     'runtime-dependencies-unsupported',
   );
 }

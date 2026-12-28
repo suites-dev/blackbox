@@ -142,8 +142,7 @@ function sessionProjection(
 export function projectCapsuleReport(input: CapsuleReportProjectionInput): CapsuleReportDocument {
   const context = createRedactionContext();
   const cleanup = cleanupProjection(input, context);
-  const entrypoint = input.record.entrypoint;
-  const readiness = input.record.readiness;
+  const { entrypoint, readiness } = input.record;
   const session = sessionProjection(input, context);
   const verification = 'verification' in input ? input.verification : undefined;
   validateReportLink(verification, session, lifecycle(input.record.state), cleanup);

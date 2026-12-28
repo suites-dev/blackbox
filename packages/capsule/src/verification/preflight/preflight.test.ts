@@ -238,3 +238,18 @@ test('retention failure cannot produce success or leak the generated value, and 
   });
   assert.deepEqual(listeners(), previous);
 });
+
+test('blocks catalog mock peers outside the reviewed standalone service', async ({
+  onTestFinished,
+}) => {
+  const f = await fixture();
+  onTestFinished(f.dispose);
+  Object.assign(f.config.catalog.entries.demo, {
+    mocks: { gateway: { participant: 'api', environment: 'GATEWAY_URL' } },
+  });
+  await f.provision();
+  await assert.rejects(preflight(f.request, signal), {
+    verdict: 'blocked',
+    code: 'runtime-dependencies-unsupported',
+  });
+});
