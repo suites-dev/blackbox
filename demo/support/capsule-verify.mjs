@@ -4,14 +4,7 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  realpathSync,
-  writeFileSync,
-} from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import {
   cleanupCapsuleAssets,
@@ -28,7 +21,9 @@ import {
   sessions,
   stopOwned,
 } from './capsule-verify-ownership.mjs';
+import { publishJourney, retainAttempt, save } from './capsule-verify-evidence.mjs';
 
+const failures = [];
 const inventory = '.blackbox/verification/payment-mock.inventory.json';
 const standard = '.blackbox/verification/payment-mock.requirements.json';
 const output = join(project, 'test-results/capsule-verify');
@@ -94,22 +89,15 @@ function digest(path) {
     .digest('hex');
 }
 
-function save(directory, name, text) {
-  assertRedacted(text);
-  writeFileSync(join(directory, name), text, { flag: 'wx', mode: 0o600 });
-}
-
-function retained(attempt, response, extension) {
+function retained(attempt, extension) {
   const expected = join(
     project,
     '.blackbox/experiments',
     'capsule-' + attempt.live.sessionId,
     'verification.' + extension,
   );
-  assert.equal(realpathSync(resolve(project, response.artifacts[extension])), expected);
-  const text = readFileSync(expected, 'utf8');
-  assertRedacted(text);
-  return text;
+  assert.equal(realpathSync(expected), expected);
+  return readFileSync(expected, 'utf8');
 }
 
 function checkReceipt(attempt, response, json, html) {
@@ -161,37 +149,65 @@ function checkReceipt(attempt, response, json, html) {
 async function finish(attempt) {
   const { label, command, live } = attempt;
   const expected = label === 'interrupted' || label === 'wrong-body' ? 1 : 0;
-  const response = JSON.parse(await result(command, expected));
-  assertReleased(live);
-  const json = retained(attempt, response, 'json');
-  const html = retained(attempt, response, 'html');
-  const receipt = checkReceipt(attempt, response, json, html);
+  await command.promise;
   const report = ['capsule', 'report', live.sessionId, '--format'];
-  const raw = await result(cli([...report, 'json', '--output', '-']), 0);
-  const native = JSON.parse(raw);
-  assert.equal(native.kind, 'capsule-operational-report');
-  assert.equal(native.session.sessionId, live.sessionId);
-  assert.equal(native.lifecycle.kind, 'stopped');
-  assert.equal(native.cleanup.kind, 'complete');
-  assert.deepEqual(native.verification, receipt);
-  await result(cli([...report, 'html']), 0);
-  const snapshot = readFileSync(
-    join(project, '.blackbox/reports', 'capsule-' + live.sessionId, 'capsule-report.html'),
-    'utf8',
-  );
-  assertRedacted(snapshot);
-  assert.ok(snapshot.includes('Operational verification') && snapshot.includes(live.sessionId));
-  const embedded = snapshot.match(
-    /const capsuleReportData=(\{.*?\});BlackboxReportViews\.capsule\.render/su,
-  );
-  assert.ok(embedded, 'Missing embedded report');
-  assert.deepEqual(JSON.parse(embedded[1]).verification, receipt);
-  const directory = join(output, label);
-  mkdirSync(directory, { mode: 0o700 });
-  save(directory, 'verification.json', json);
-  save(directory, 'verification.html', html);
-  save(directory, 'capsule-report.json', raw);
-  save(directory, 'capsule-report.html', snapshot);
+  const receipt = await retainAttempt({
+    output,
+    failures,
+    label,
+    sessionId: live.sessionId,
+    read: {
+      'verification.json': () => retained(attempt, 'json'),
+      'verification.html': () => retained(attempt, 'html'),
+      'capsule-report.json': () => result(cli([...report, 'json', '--output', '-']), 0),
+      'capsule-report.html': async () => {
+        await result(cli([...report, 'html']), 0);
+        const file = join(
+          project,
+          '.blackbox/reports',
+          'capsule-' + live.sessionId,
+          'capsule-report.html',
+        );
+        assert.equal(realpathSync(file), file);
+        return readFileSync(file, 'utf8');
+      },
+    },
+    release: () => assertReleased(live),
+    async validate(evidence) {
+      const response = JSON.parse(await result(command, expected));
+      for (const extension of ['json', 'html']) {
+        assert.equal(
+          realpathSync(resolve(project, response.artifacts[extension])),
+          join(
+            project,
+            '.blackbox/experiments',
+            'capsule-' + live.sessionId,
+            'verification.' + extension,
+          ),
+        );
+      }
+      const verified = checkReceipt(
+        attempt,
+        response,
+        evidence['verification.json'],
+        evidence['verification.html'],
+      );
+      const native = JSON.parse(evidence['capsule-report.json']);
+      assert.equal(native.kind, 'capsule-operational-report');
+      assert.equal(native.session.sessionId, live.sessionId);
+      assert.equal(native.lifecycle.kind, 'stopped');
+      assert.equal(native.cleanup.kind, 'complete');
+      assert.deepEqual(native.verification, verified);
+      const snapshot = evidence['capsule-report.html'];
+      assert.ok(snapshot.includes('Operational verification') && snapshot.includes(live.sessionId));
+      const embedded = snapshot.match(
+        /const capsuleReportData=(\{.*?\});BlackboxReportViews\.capsule\.render/su,
+      );
+      assert.ok(embedded, 'Missing embedded report');
+      assert.deepEqual(JSON.parse(embedded[1]).verification, verified);
+      return verified;
+    },
+  });
   attempts.push({
     label,
     ...live,
@@ -202,8 +218,6 @@ async function finish(attempt) {
 }
 
 async function journey() {
-  mkdirSync(join(project, 'test-results'), { recursive: true });
-  mkdirSync(output, { mode: 0o700 });
   const requirements = JSON.parse(readFileSync(join(project, standard), 'utf8'));
   const tmp = mkdtempSync(join(project, '.blackbox/tmp/verify-'));
   function variant(name, change) {
@@ -256,8 +270,11 @@ async function journey() {
   const right = await probe(second.live, first.live);
   stopOwned(first.live, first.command.child);
   const survivor = await probe(second.live);
-  await finish(first);
-  await finish(second);
+  try {
+    await finish(first);
+  } finally {
+    await finish(second);
+  }
 
   const repeat = await start('repeat');
   await probe(repeat.live);
@@ -278,22 +295,26 @@ async function journey() {
   };
 }
 
-let proof;
-try {
-  const baseline = imageBaseline();
+mkdirSync(join(project, 'test-results'), { recursive: true });
+mkdirSync(output, { mode: 0o700 });
+await publishJourney(output, failures, async () => {
+  let proof;
   try {
-    proof = await journey();
-  } finally {
-    if (active.size) {
-      cancel();
-      await Promise.all([...active].map((command) => command.promise));
+    const baseline = imageBaseline();
+    try {
+      proof = await journey();
+    } finally {
+      if (active.size) {
+        cancel();
+        await Promise.all([...active].map((command) => command.promise));
+      }
+      releaseImages(baseline);
     }
-    releaseImages(baseline);
+  } finally {
+    await cleanupCapsuleAssets();
+    assert.equal(existsSync(assetRoot), false);
   }
-} finally {
-  await cleanupCapsuleAssets();
-  assert.equal(existsSync(assetRoot), false);
-}
-assert.equal(interrupted, false);
-save(output, 'receipt.json', JSON.stringify(proof, null, 2) + '\n');
+  assert.equal(interrupted, false);
+  return proof;
+});
 console.log('Capsule verification journey passed. Evidence in ' + output);
