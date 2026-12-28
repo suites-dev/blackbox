@@ -1,3 +1,4 @@
+import { Ajv2020 } from 'ajv/dist/2020.js';
 import type { CapsuleSessionRecord } from './session-record.js';
 import { capsuleSessionSchema } from '../schema/artifact-schemas.js';
 import type { CapsuleManagerOwnership } from '../model/lifecycle.js';
@@ -136,6 +137,10 @@ function failure(value: unknown): void {
   }
 }
 
+const validateMocks = new Ajv2020({ strict: true }).compile(
+  (capsuleSessionSchema as { readonly $defs: { readonly mockHistories: object } }).$defs.mockHistories,
+);
+
 function validateSession(record: JsonObject): asserts record is ValidatedSessionRecord {
   for (const field of Object.keys(record)) {
     if (!allowedSessionFields.has(field)) {
@@ -174,6 +179,9 @@ function validateSession(record: JsonObject): asserts record is ValidatedSession
     throw new Error('session.state is unsupported');
   }
   number(record.revision, 'session.revision');
+  if (record.mocks !== undefined && !validateMocks(record.mocks)) {
+    throw new Error('Invalid Capsule mock history');
+  }
   description(record.description);
   manager(record.manager);
   availability(record.entrypoint, 'session.entrypoint', entrypoint);

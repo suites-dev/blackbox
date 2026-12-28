@@ -1,3 +1,4 @@
+import type { BlackboxMocks } from './runtime/mocks/attempt.js';
 import type { BlackboxNativeStep, BlackboxStep } from './steps/types.js';
 import type { ClientRegistry, RegisteredClients } from './clients/types.js';
 import type { CatalogEntryKind } from '@suites/blackbox-catalog';
@@ -68,6 +69,8 @@ export interface BlackboxTestFixtures {
   readonly telemetry: BlackboxTelemetry;
   /** Attempt-scoped handle for evaluating normalized behavioral contracts. */
   readonly effects: BlackboxEffects;
+  /** Named HTTP mocks for this catalog entry and this physical attempt only. */
+  readonly mocks: BlackboxMocks;
   readonly step: BlackboxStep;
 }
 

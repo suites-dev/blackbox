@@ -178,7 +178,7 @@ jobs:
     name: Capsule demo / acceptance journey
     needs: build
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 55
     env:
       NO_COLOR: 1
     steps:
@@ -247,6 +247,27 @@ jobs:
             log?=.blackbox/tmp/ci-e2e-transport/archive.log
             logs?=.blackbox/tmp/ci-e2e-commands
 
+      # Preparation resets the e2e project. Run only after its first receipt was archived.
+      - name: Verify HTTP mocks with a fresh packed Capsule consumer
+        id: mock_demo
+        timeout-minutes: 18
+        env:
+          BLACKBOX_TEST_MOCKS: '1'
+        run: |
+          pnpm run prepare:consumer
+          node demo/support/labs-http-mock.mjs
+          mkdir -p "$RUNNER_TEMP/capsule-mocks"
+          cp e2e/.blackbox/reports/labs-http-mock{.json,.html,-proof.json} "$RUNNER_TEMP/capsule-mocks/"
+
+      - name: Retain HTTP mock reports
+        id: mock_reports
+        uses: actions/upload-artifact@v7
+        with:
+          name: capsule-mocks-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/capsule-mocks/
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Stop the registry
         if: always()
         run: docker rm --force blackbox-test-registry
@@ -257,6 +278,7 @@ jobs:
           OUTCOMES: >-
             ${{ steps.setup.outcome }} ${{ steps.acceptance.outcome }}
             ${{ steps.archive.outcome }} ${{ steps.evidence.outcome }}
+            ${{ steps.mock_demo.outcome }} ${{ steps.mock_reports.outcome }}
         run: |
           for outcome in $OUTCOMES; do
             [[ "$outcome" == success ]] || exit 1

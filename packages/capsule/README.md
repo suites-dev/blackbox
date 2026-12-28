@@ -112,6 +112,27 @@ credentials, sensitive arguments and output, environment values, and private IPC
 paths; that redaction is a boundary, not a claim that arbitrary application payloads
 can never contain secrets.
 
+### HTTP mock history
+
+For systems with [HTTP mock bindings](../mocks/README.md), the manager samples
+calls after commands, on inspection, before changing rules and before shutdown.
+A successful reset clears the live rule and journal. Capsule retains the previous
+calls and marks the reset in the same history. Export a stopped session with
+`blackbox capsule report <session-id> --json` to write both JSON and HTML.
+
+The **HTTP mocks** section and `mocks.dependencies` show the named definitions,
+matched calls, mismatches, resets and unavailable samples. These observations
+do not verify the application's behavior. The manager retains the first eight
+dependencies in catalog order and the latest 100 events per dependency.
+`omittedDependencies` counts other bindings. `omittedEvents` counts discarded
+history entries. `omittedCalls` counts observed calls missing from the retained
+history, including provider omissions. Those counts can overlap. A failed sample
+cannot establish how many calls occurred.
+
+Mock history stores allowlisted request metadata and response statuses only.
+Mismatches use `[unmatched]` in place of the requested path. Keep secrets out
+of definition names and literal route paths, which are visible in reports.
+
 ## Maintainer Map
 
 | Area                      | Start here                                                                                                   | Responsibility                                                                                                  |

@@ -251,3 +251,21 @@ describe('Capsule operational report schema', () => {
     }
   });
 });
+
+it('bounds mock journals in both retained and operational schemas and rejects raw payloads', () => {
+  const history = {
+    dependency: 'payment', total: 0, sinceReset: 0, omittedCalls: 0, omittedEvents: 0,
+    events: [{kind:'configured', definition:'approved'}],
+  };
+  for (const [validate, base] of [
+    [validateReport, report()],
+    [validateSession, session()],
+  ] as const) {
+    const accepts = (dependencies: readonly unknown[]) =>
+      validate({...base, mocks:{omittedDependencies:0, dependencies}});
+    expect(accepts([history])).toBe(true);
+    expect(accepts([{...history, events:[{kind:'configured', definition:'approved', body:'secret'}]}])).toBe(false);
+    expect(accepts([{...history,events:Array.from({length:101},()=>({kind:'reset'}))}])).toBe(false);
+    expect(accepts(Array.from({length:9},()=>history))).toBe(false);
+  }
+});

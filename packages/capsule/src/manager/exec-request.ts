@@ -30,6 +30,7 @@ interface HandleExecInput {
   readonly bootstrap: CapsuleManagerBootstrap;
   readonly manager: RunningManager;
   readonly interaction: CapsuleExecutionInteraction;
+  readonly sampleDependencies: () => Promise<void>;
 }
 
 interface ExecutionContext {
@@ -75,6 +76,7 @@ async function persistActivity(
     sessionId: input.bootstrap.sessionId,
     activities: input.manager.activities,
   });
+  await input.sampleDependencies();
 }
 
 async function exportRoot(

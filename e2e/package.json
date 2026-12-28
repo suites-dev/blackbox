@@ -9,12 +9,13 @@
     "@suites/blackbox": "workspace:*",
     "@suites/blackbox-catalog": "workspace:*",
     "@suites/blackbox-cli": "workspace:*",
+    "@suites/blackbox-mocks": "workspace:*",
     "@suites/blackbox-playwright": "workspace:*",
     "pg": "8.23.1",
     "redis": "6.3.1"
   },
   "scripts": {
-    "lint": "eslint tests/playwright tests/playwright-features tests/features-suites feature-cli .blackbox/clients reporters playwright.config.ts playwright-features.config.ts playwright-effects.config.ts lint",
+    "lint": "eslint tests/playwright tests/playwright-features tests/playwright-mocks tests/features-suites feature-cli .blackbox/clients reporters playwright.config.ts playwright-features.config.ts playwright-effects.config.ts playwright-mocks.config.ts lint",
     "test:lint": "node --test 'lint/*.test.mjs'"
   },
   "devDependencies": {

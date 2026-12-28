@@ -11,6 +11,7 @@ export const consumerPackages = [
   '@suites/blackbox-effects',
   '@suites/blackbox-feature',
   '@suites/blackbox-inst-runtime-node',
+  ...(process.env.BLACKBOX_TEST_MOCKS === '1' ? ['@suites/blackbox-mocks'] : []),
   '@suites/blackbox-playwright',
 ];
 

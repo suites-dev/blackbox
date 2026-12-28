@@ -195,6 +195,7 @@ export function projectCapsuleReport(input: CapsuleReportProjectionInput): Capsu
       context,
     }),
     cleanup,
+    ...(input.record.mocks ? { mocks: input.record.mocks } : {}),
     failure:
       input.record.failure.kind === 'none'
         ? input.record.failure

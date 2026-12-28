@@ -23,9 +23,12 @@
     "types": ["node"]
   },
   "include": [
+    ".blackbox/mocks/*.ts",
     "playwright.config.ts",
     "playwright-features.config.ts",
     "playwright-effects.config.ts",
+    "playwright-mocks.config.ts",
+    "tests/playwright-mocks/**/*.ts",
     "tests/playwright/**/*.ts",
     "tests/playwright-features/**/*.ts",
     "reporters/**/*.ts",

@@ -22,6 +22,9 @@
     "activityTelemetry"
   ],
   "properties": {
+    "mocks": {
+      "$ref": "https://suites.dev/blackbox/schemas/capsule-session-v1.json#/$defs/mockHistories"
+    },
     "schemaVersion": {
       "const": 1
     },

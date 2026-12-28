@@ -11,8 +11,9 @@ import type {
   CapsuleReadinessDetails,
 } from '../model/environment.js';
 import type { CapsuleSessionState } from '../model/session-state.js';
+import type { CapsuleMockEvidence } from '../model/mock-history.js';
 
-export interface CapsuleSessionRecord {
+export interface CapsuleSessionRecord extends CapsuleMockEvidence {
   readonly schemaVersion: 1;
   readonly sessionId: string;
   /** Internal resource identity. It is retained but omitted from public results. */

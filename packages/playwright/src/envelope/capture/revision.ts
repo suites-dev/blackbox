@@ -180,6 +180,13 @@ export async function captureSource(input: {
   const ignore = (
     await Promise.all([...runtimeDirectories, ...input.ignore].map((path) => relativeTo(top, path)))
   ).filter((path) => path !== '' && !path.startsWith('..'));
+  // The Playwright project may sit below the Git root. Only resolve the
+  // project itself, never follow a .blackbox/tmp link into project sources.
+  const project = await realpath(input.directory).catch(() => input.directory);
+  const projectTmp = relative(top, join(project, '.blackbox', 'tmp'));
+  if (!projectTmp.startsWith('..') && projectTmp !== '' && !ignore.includes(projectTmp)) {
+    ignore.push(projectTmp);
+  }
   const { tree: workTree, changed } = await workingTree({ top, ignore });
   const identity = { repoId, commit, tree, workingTree: workTree };
   const branch = await tryGit(top, ['rev-parse', '--abbrev-ref', 'HEAD']);

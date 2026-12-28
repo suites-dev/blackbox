@@ -89,6 +89,7 @@ export abstract class UpCommand extends BlackboxCommand {
       throw new PackageFailure({
         document: {
           ...result,
+          ...bindingDiagnostic(result),
           ...(result.sessionId === '' ? {} : { capsule: result.sessionId }),
           next: [],
         },
@@ -137,4 +138,14 @@ export abstract class UpCommand extends BlackboxCommand {
     }
     return environment;
   }
+}
+
+function bindingDiagnostic(
+  result: Exclude<Awaited<ReturnType<typeof startCapsule>>, { kind: 'capsule-started' }>,
+) {
+  if (!('error' in result)) {return {};}
+  const marker = result.error.message.indexOf('BLOCKED: mock ');
+  return marker < 0
+    ? {}
+    : { status: 'BLOCKED', remediation: result.error.message.slice(marker + 8).trim() };
 }

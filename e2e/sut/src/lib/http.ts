@@ -1,5 +1,6 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 
+import { paymentOrigin } from './config.js';
 import { writeError } from './log.js';
 
 export class HttpError extends Error {
@@ -100,7 +101,7 @@ export async function fetchJson(
   }
   const origin = serviceOrigin(service);
   const url = `${origin}${requestPath}`;
-  const response = await fetch(url, options);
+  const response = await fetch(url, { ...options, redirect: 'error' });
   const value: unknown = await response.json();
   if (!response.ok) {
     throw new Error(`${url} returned HTTP ${String(response.status)}`);
@@ -118,7 +119,7 @@ function serviceOrigin(service: 'fraud-check' | 'order-service' | 'payment-mock'
     case 'order-service':
       return 'http://order-service:3000';
     case 'payment-mock':
-      return 'http://payment-mock:8080';
+      return paymentOrigin();
   }
 }
 

@@ -98,3 +98,23 @@ it('tears the preflight down when a selected participant was not created', async
   ).rejects.toThrow('did not create telemetry participant');
   expect(down).toHaveBeenCalledOnce();
 });
+
+
+it('builds dependent HTTP peers in the same preflight project without inspecting their credentials',async ()=>{
+ const createMany=vi.fn(()=>Promise.resolve());
+ const down=vi.fn(()=>Promise.resolve());
+ const base=request();
+ const observed:string[]=[];
+ const result=await inspectEffectiveParticipantEnvironmentsWithPorts({
+  request:{...base,serviceSelection:{kind:'selected',services:['api'],preparationServices:['bb-mock-payment']}},
+  compose:{createMany,down},
+  containers:{
+   listCreated:()=>Promise.resolve([{id:'id-api',service:'api'},{id:'id-peer',service:'bb-mock-payment'}]),
+   environment:(id)=>{observed.push(id);return Promise.resolve({PAYMENT_MOCK_URL:'http://bb-mock-payment:8080'});},
+  }
+ });
+ expect(createMany).toHaveBeenCalledWith(['api','bb-mock-payment'],expect.objectContaining({composeOptions:['--project-name',base.projectName],commandOptions:['--build']}));
+ expect(observed).toEqual(['id-api']);
+ expect([...result.keys()]).toEqual(['api']);
+ expect(down).toHaveBeenCalledTimes(1);
+});

@@ -13,6 +13,15 @@ export function requireExactEnvironment(name: string, expected: string): void {
   }
 }
 
+// Fixture-only allowlist. Never send a payment or credential to an arbitrary URL.
+export function paymentOrigin(): string {
+  const endpoint = requiredEnvironment('PAYMENT_MOCK_URL');
+  if (endpoint !== 'http://payment-mock:8080' && endpoint !== 'http://bb-mock-payment:8080') {
+    throw new Error('PAYMENT_MOCK_URL must identify a local Compose payment fixture');
+  }
+  return endpoint;
+}
+
 export function servicePort(defaultPort = 3000): number {
   const value = Number(process.env.PORT ?? defaultPort);
   if (!Number.isInteger(value) || value < 1 || value > 65_535) {

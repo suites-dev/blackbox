@@ -24,6 +24,25 @@ function selectedActivations(input: {
   );
 }
 
+function resolveMocks(entry: LoadedCatalog['config']['catalog']['entries'][string]) {
+  const used = new Set<string>();
+  return Object.fromEntries(
+    Object.entries('mocks' in entry ? entry.mocks : {}).map(([name, binding]) => {
+      const participant = Object.hasOwn(entry.participants, binding.participant)
+        ? entry.participants[binding.participant]
+        : undefined;
+      const key = (participant === undefined ? '' : participant.service) + ':' + binding.environment;
+      if (!participant || used.has(key)) {
+        throw new Error(
+          `BLOCKED: mock ${name} on ${binding.participant} requires a unique endpoint override. Declare the participant and its writable URL environment variable.`,
+        );
+      }
+      used.add(key);
+      return [name, { ...binding, service: participant.service }];
+    }),
+  );
+}
+
 export function resolveCatalogEntry(input: ResolveCatalogEntryInput): CatalogSandboxInput {
   const { catalog, selection } = input;
   const { id, entry } = selectCatalogEntry({ config: catalog.config, selection });
@@ -42,6 +61,7 @@ export function resolveCatalogEntry(input: ResolveCatalogEntryInput): CatalogSan
         timeoutMs: entry.entrypoint.readiness.timeoutMs,
       },
     ],
+    ...('mocks' in entry ? { mocks: resolveMocks(entry) } : {}),
     drivers: resolveDrivers(entry),
     metadata: {
       kind: entry.kind,

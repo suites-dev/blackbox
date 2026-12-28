@@ -92,7 +92,8 @@ acquisition start/completion times on the reporter's monotonic clock; acceptance
 requires overlapping acquisition on distinct workers within a file and across files.
 Worker counts alone do not establish concurrent sandbox execution.
 After the original eight scenarios, the same command runs eight effects
-acceptance cases against the packed consumer, then the public retention
+acceptance cases against the packed consumer, two HTTP mock cases in
+`e2e/tests/playwright-mocks/`, then the public retention
 contract from `e2e/tests/playwright-features/`. The effects cases reuse the
 package-owned specs and goldens; their discovery, report, snapshots, Sandbox
 records and cleanup receipt live under `e2e/test-results/effects/` in the
@@ -104,6 +105,13 @@ changing a golden never replaces its semantic assertions or negative controls.
 Evidence under `e2e/test-results/features/` includes the golden actual/expected/diff,
 per-invocation reports and logs, retained artifacts, and cleanup receipts. The
 existing Playwright evidence archive preserves this directory on success or failure.
+The mock cases verify named and inline responses, pre-reset and final interaction
+journals, envelope attachment digests and independent Sandbox cleanup. Their
+native report and receipt are under `e2e/test-results/mocks/`.
+For an isolated mock run against a disposable registry, use
+`BLACKBOX_TEST_MOCKS=1 pnpm prepare:consumer` followed by
+`BLACKBOX_TEST_MOCKS=1 bash demo/support/playwright-test.sh --mocks-only`.
+This consumes the prepared installation and replaces the local Playwright results.
 Keep consumer journeys explicit in their `.spec.ts` files. E2E inherits the
 repository ESLint configuration. Playwright spec files replace the general file
 and function line limits with an 80 code-token-line executable-function limit.
