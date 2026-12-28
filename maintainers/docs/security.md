@@ -153,13 +153,13 @@ exception would violate the clean-audit stale-disposition gate. This is a
 withdrawal-based reassessment, not an extension of the expired exception or a
 claim that an upstream release fixed the withdrawn advisory.
 
-The pinned `http-cache-semantics@4.2.0` local patch and its nine semantic
+The pinned `http-cache-semantics@4.3.0` local patch and its nine semantic
 regression tests remain in place. Removing those behavioral protections requires
 a separate upstream behavior assessment; no new advisory is dispositioned here.
 
 ## Patched matcher compatibility
 
-The workspace pins advisory-fixed `glob@14.0.2` and `minimatch@11.0.1`.
+The workspace pins advisory-fixed `glob@14.0.6` and `minimatch@11.0.10`.
 Lerna 10.1.1 uses the supported named matcher API; its maintainer Node minimum
 requires Node 22.22.2. Import-x 4.16.2 still imports the removed `makeRe` API,
 so a pinned local patch uses `Minimatch.match` for the same allow/forbid rule.
@@ -174,3 +174,29 @@ particular, the current oclif and Testcontainers parent ranges can still select
 older matcher/archive dependency majors. Verify upstream parent releases and an
 installed consumer graph before publication; this consolidation does not claim
 those public graphs are fixed or that the vulnerable functions are reachable.
+
+## Maintainer release dependencies
+
+Use a fresh checkout and `pnpm install --frozen-lockfile` to validate these changes.
+An incremental pnpm 9 install may leave the previous initializer reachable via
+hoisted links. If the absence check fails, use a new checkout and check for
+ambient modules. Keep the original working tree intact.
+
+- Lerna 10.1.1 still provides list, version and publish. The local patch disables
+  `lerna create` before initialization. An exact parent override removes its
+  unused `init-package-json` dependency and the affected `promzard` path
+  ([advisory](https://github.com/advisories/GHSA-fc4x-77cm-c82f)). No audit
+  disposition applies. Restore scaffolding only with a fixed upstream graph.
+- Exact parent overrides select semver 7.8.6 for Nx and Lerna and tar 8.2.3 for
+  Lerna and pacote. The pacote 21.5.1 patch adapts tar 8's web streams and drains
+  the full input for integrity verification. Both npm run-script versions use
+  node-gyp 13.2.0 for native tar 8 support, including a major upgrade from 12
+  on the older path. Use Node 22.22.2 on the 22.x line, as required by both
+  Lerna and node-gyp. Recheck any native build tooling when updating this graph.
+
+Remove each override or compatibility patch as its upstream parent supports the
+fixed versions. Verify the frozen graph with `pnpm test:security`,
+`node scripts/security/audit-workspace.mjs`, package discovery and the
+[release preview](../../.github/workflows/release-preview.yml). The security tests
+exercise the pinned Lerna packer, offline archive round trips, rejection of a
+late integrity mismatch and the disabled command. No publishing is required.

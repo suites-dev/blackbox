@@ -1,0 +1,62 @@
+diff --git a/lib/dir.js b/lib/dir.js
+--- a/lib/dir.js
++++ b/lib/dir.js
+@@ -3,4 +3,5 @@
+ const runScript = require('@npmcli/run-script')
+ const tar = require('tar')
++const { Readable } = require('node:stream')
+ const { Minipass } = require('minipass')
+ const Fetcher = require('./fetcher.js')
+@@ -79,5 +80,5 @@
+         return packlist(this.tree, { path: this.resolved, prefix, workspaces })
+       })
+-      .then(files => tar.c(tarCreateOptions(this.package), files)
++      .then(files => Readable.fromWeb(tar.c(tarCreateOptions(this.package), files))
+         .on('error', er => stream.emit('error', er)).pipe(stream))
+       .catch(er => stream.emit('error', er))
+diff --git a/lib/fetcher.js b/lib/fetcher.js
+--- a/lib/fetcher.js
++++ b/lib/fetcher.js
+@@ -14,4 +14,6 @@
+ const ssri = require('ssri')
+ const tar = require('tar')
++const { PassThrough } = require('node:stream')
++const { pipeline, finished } = require('node:stream/promises')
+ const { Minipass } = require('minipass')
+ const { log } = require('proc-log')
+@@ -384,23 +386,15 @@
+-  #extract (dest, tarball) {
+-    const extractor = tar.x(this.#tarxOptions({ cwd: dest }))
+-    const p = new Promise((resolve, reject) => {
+-      extractor.on('end', () => {
+-        resolve({
+-          resolved: this.resolved,
+-          integrity: this.integrity && String(this.integrity),
+-          from: this.from,
+-        })
++  async #extract (dest, tarball) {
++    await pipeline(tarball, new PassThrough(), async source => {
++      await tar.x({
++        ...this.#tarxOptions({ cwd: dest }),
++        input: source.iterator({ destroyOnReturn: false }),
+       })
+-
+-      extractor.on('error', er => {
+-        log.warn('tar', er.message)
+-        log.silly('tar', er)
+-        reject(er)
+-      })
+-
+-      tarball.on('error', er => reject(er))
++      // End-of-archive may precede the stream's final integrity check.
++      await finished(source.resume())
+     })
+-
+-    tarball.pipe(extractor)
+-    return p
++    return {
++      resolved: this.resolved,
++      integrity: this.integrity && String(this.integrity),
++      from: this.from,
++    }
+   }
