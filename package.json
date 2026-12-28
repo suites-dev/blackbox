@@ -38,6 +38,8 @@
   "pnpm": {
     "overrides": {
       "@grpc/grpc-js": "1.14.5",
+      "@npmcli/run-script@10.0.3>node-gyp": "13.2.0",
+      "@npmcli/run-script@11.0.0>node-gyp": "13.2.0",
       "@nx/devkit": "23.3.1",
       "@protobufjs/utf8": "1.1.1",
       "axios": "1.20.0",
@@ -52,10 +54,15 @@
       "handlebars": "4.7.10",
       "ip-address": "10.7.4",
       "js-yaml": "4.3.2",
+      "lerna@10.1.1>init-package-json": "-",
+      "lerna@10.1.1>semver": "7.8.6",
+      "lerna@10.1.1>tar": "8.2.3",
       "minimatch": "11.0.10",
       "nanoid@3": "3.3.18",
       "nx": "23.3.1",
+      "nx@23.3.1>semver": "7.8.6",
       "pacote": "21.5.1",
+      "pacote@21.5.1>tar": "8.2.3",
       "postcss-selector-parser": "7.1.8",
       "protobufjs": "7.6.6",
       "smol-toml": "1.9.0",
@@ -67,7 +74,9 @@
     },
     "patchedDependencies": {
       "http-cache-semantics@4.3.0": "patches/http-cache-semantics@4.3.0.patch",
-      "eslint-plugin-import-x@4.16.2": "patches/eslint-plugin-import-x@4.16.2.patch"
+      "eslint-plugin-import-x@4.16.2": "patches/eslint-plugin-import-x@4.16.2.patch",
+      "lerna@10.1.1": "patches/lerna@10.1.1.patch",
+      "pacote@21.5.1": "patches/pacote@21.5.1.patch"
     }
   },
   "devDependencies": {
