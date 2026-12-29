@@ -94,7 +94,7 @@ interface Topology {
 
 // Use the normalized Compose model. Joining just one project-scoped network
 // avoids copying application aliases, static addresses or external membership.
-function peerNetwork(application: unknown, topology: Topology): string {
+function peerNetwork(application: unknown, topology: Topology) {
   record(application);
   const networks = application.networks;
   if (!('network_mode' in application) && typeof networks === 'object' && networks !== null) {
@@ -107,7 +107,10 @@ function peerNetwork(application: unknown, topology: Topology): string {
         network.name === topology.name + '_' + key &&
         !('external' in network && network.external)
       ) {
-        return key;
+        if ('internal' in network && typeof network.internal !== 'boolean') {
+          throw new Error('BLOCKED: invalid Compose network isolation setting.');
+        }
+        return { key, internal: 'internal' in network && network.internal === true };
       }
     }
   }
@@ -122,6 +125,7 @@ export function composePatch(
   context: string,
   topology: Topology,
 ) {
+  const privatePeers = new Set<string>();
   const services: Record<string, object> = {};
   const applications = new Map<
     string,
@@ -148,15 +152,19 @@ export function composePatch(
     app.environment[environment] = 'http://' + peer.service + ':8080';
     app.depends_on[peer.service] = { condition: 'service_healthy' };
     applications.set(service, app);
+    const network = peerNetwork(original[service], topology);
+    if (network.internal) {
+      privatePeers.add(peer.service);
+    }
     services[peer.service] = {
       build: { context },
-      networks: [peerNetwork(original[service], topology)],
+      networks: [network.key],
       restart: 'no',
       environment: { BLACKBOX_MOCK_NAME: peer.name, BLACKBOX_MOCK_TOKEN: peer.token },
-      ports: ['127.0.0.1::9090'],
+      ...(network.internal ? {} : { ports: ['127.0.0.1::9090'] }),
       cap_drop: ['ALL'],
       security_opt: ['no-new-privileges:true'],
     };
   }
-  return { services: { ...services, ...Object.fromEntries(applications) } };
+  return { privatePeers, services: { ...services, ...Object.fromEntries(applications) } };
 }

@@ -31,9 +31,17 @@ mocks:
 Run `pnpm exec blackbox catalog validate --json` and
 `pnpm exec blackbox mocks install --json`. Preserve local edits if the generated
 `.blackbox/mocks/runtime/` conflicts. The Sandbox starts a dedicated peer and
-overrides the URL with `http://bb-mock-stripe:8080`. It owns the loopback
-control port and credentials. Stop on a missing binding, an ignored override or
-any possible fallback to a real payment service. Never supply live credentials.
+overrides the URL with `http://bb-mock-stripe:8080`. Stop on a missing binding,
+an ignored override or any possible fallback to a real payment service. Never
+supply live credentials.
+
+For private controls give the caller just one project-scoped Compose network
+with `internal: true`. The peer publishes no port and requires permission to run
+a fixed Node command via Docker exec. Regular networks use host loopback.
+Keep control credentials out of the app. If private control is unavailable,
+do not expose a port to work around it. Use one controller, await each command
+and stop the session after an uncertain write. Verify cleanup and start fresh
+before trusting the journal again. A reset can affect other clients.
 
 Save this trusted module as `.blackbox/mocks/stripe.ts`. Listing executes the
 module with user permissions. Use synthetic data and a literal route.

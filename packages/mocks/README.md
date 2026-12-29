@@ -65,10 +65,39 @@ await mocks.stripe.post('/charges').json({ amount: 10 }).reply(201, { id: 'examp
   The last 64 receipts include sequence, method, matched rule path or
   `[unmatched]`, status and match flag.
   Check `total` and `omitted` before asserting complete history.
-- Each peer joins one of the application's project-scoped Compose networks.
-  An external network, a fixed shared network name or host network mode alone
-  cannot provide the required sandbox isolation. Provide a Compose default or
-  named project-scoped network.
+
+## Control access and isolation
+
+Capsule and Playwright select the first project-scoped network the application
+uses in the normalized Compose model. To keep a peer private, give its caller
+one eligible network and set `internal: true` on that network. Keep all runtime
+dependencies reachable there. A separate application entrypoint still needs
+its own reachable route. This setting alone cannot prevent another service or
+a second network from forwarding traffic.
+
+- On an internal network the mock publishes **no host port**. Blackbox uses
+  `docker exec -i` with a fixed Node program in the exact mock container.
+  The program checks the dependency name and session credential before using
+  the authenticated control API on container loopback. Only calls, use and
+  reset are available. Require a trusted Docker CLI, context, daemon and
+  runtime image. Do not mount a Docker socket or grant the app Docker access.
+- On a regular network Blackbox publishes the control port only on an ephemeral
+  `127.0.0.1` port. In both cases the application uses the same internal data
+  URL on port 8080. Control traffic never goes through the application.
+- Host mode, external-only networks and fixed shared network names cannot
+  supply the required project-scoped network. A missing, duplicate or
+  mismatched private peer blocks control. There is no host-port fallback.
+
+Serialize control commands per dependency. A private write blocks competing
+commands and invalidates earlier reads still in flight. If use or reset
+loses its acknowledgement, stop the session and verify cleanup before
+starting another. Treat that journal as incomplete. Cancellation cannot undo
+a write already accepted by the peer. This guard belongs to one control
+instance. It cannot coordinate independent clients or protect against a
+reset issued elsewhere.
+
+## Managing your own peer
+
 - Use one container per dependency per sandbox. Set `BLACKBOX_MOCK_NAME` and
   a unique random `BLACKBOX_MOCK_TOKEN` of 32–128 hexadecimal characters.
   Keep data port 8080 inside the sandbox and publish control port 9090 on

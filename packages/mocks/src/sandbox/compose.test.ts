@@ -89,3 +89,34 @@ it('shares a sandbox network without copying aliases or connecting to external n
     ).toThrow(/BLOCKED.*network/u);
   }
 });
+
+it('omits only internal control publications and keeps the selected binding', () => {
+  const api = {
+    environment: { PAYMENT_URL: 'blocked' },
+    networks: { private: null, default: null },
+  };
+  const overlay = composePatch({ api }, [peer], '/runtime', {
+    name: 'project',
+    networks: {
+      private: { name: 'project_private', internal: true },
+      default: { name: 'project_default' },
+    },
+  });
+  expect(overlay.privatePeers).toEqual(new Set([peer.service]));
+  expect(overlay.services[peer.service]).not.toHaveProperty('ports');
+  expect(overlay.services[peer.service]).toMatchObject({ networks: ['private'] });
+  expect(overlay.services.api).toMatchObject({
+    environment: { PAYMENT_URL: 'http://bb-mock-payment:8080' },
+  });
+  expect(JSON.stringify(overlay.services.api)).not.toContain(peer.token);
+});
+
+it('rejects ambiguous internal network metadata before choosing a public endpoint', () => {
+  const api = { environment: { PAYMENT_URL: 'blocked' }, networks: { backend: null } };
+  expect(() =>
+    composePatch({ api }, [peer], '/runtime', {
+      name: 'project',
+      networks: { backend: { name: 'project_backend', internal: 'true' } },
+    }),
+  ).toThrow(/BLOCKED/u);
+});

@@ -28,7 +28,7 @@ export interface MockJournal {
   readonly calls: readonly MockCall[];
 }
 
-function journal(raw: unknown): MockJournal {
+export function journal(raw: unknown): MockJournal {
   record(raw);
   const { total, omitted, calls } = raw;
   check(typeof total === 'number' && Number.isSafeInteger(total) && total >= 0);
@@ -79,7 +79,13 @@ async function readControl(response: Response): Promise<unknown> {
   return JSON.parse(Buffer.concat(chunks).toString('utf8')) as unknown;
 }
 
-function client(name: string, endpoint: MockEndpoint, owner: AbortSignal) {
+export type Control = (
+  action: 'calls' | 'use' | 'reset',
+  body: unknown,
+  signal: AbortSignal,
+) => Promise<unknown>;
+
+export function httpControl(endpoint: MockEndpoint): Control {
   const { origin, token } = endpoint;
   const signal = 'signal' in endpoint ? endpoint.signal : undefined;
   check(
@@ -87,21 +93,27 @@ function client(name: string, endpoint: MockEndpoint, owner: AbortSignal) {
       Number(origin.slice(origin.lastIndexOf(':') + 1)) <= 65535,
   );
   check(/^[a-f0-9]{32,128}$/iu.test(token));
+  return async (action, body, owner) => {
+    const abort = signal === undefined ? owner : AbortSignal.any([owner, signal]);
+    const response = await fetch(`${origin}/${action}`, {
+      method: action === 'calls' ? 'GET' : 'POST',
+      headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+      redirect: 'error',
+      body: JSON.stringify(body),
+      signal: abort,
+    });
+    const value = await readControl(response);
+    abort.throwIfAborted();
+    return value;
+  };
+}
+
+function client(name: string, exchange: Control, owner: AbortSignal) {
   async function control(action: 'calls' | 'use' | 'reset', body: unknown): Promise<unknown> {
-    const signals = [owner, AbortSignal.timeout(5000)];
-    if (signal !== undefined) {
-      signals.push(signal);
-    }
-    const abort = AbortSignal.any(signals);
+    const abort = AbortSignal.any([owner, AbortSignal.timeout(5000)]);
     try {
-      const response = await fetch(`${origin}/${action}`, {
-        method: action === 'calls' ? 'GET' : 'POST',
-        headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-        redirect: 'error',
-        body: JSON.stringify(body),
-        signal: abort,
-      });
-      const value = await readControl(response);
+      abort.throwIfAborted();
+      const value = await exchange(action, body, abort);
       abort.throwIfAborted();
       return value;
     } catch {
@@ -131,6 +143,19 @@ export type Mocks<Name extends string = string> = Readonly<Record<Name, MockClie
 
 export function createMocks<Name extends string>(
   endpoints: Readonly<Record<Name, MockEndpoint>>,
+): Mocks<Name> {
+  return connectMocks(
+    Object.fromEntries(
+      Object.entries<MockEndpoint>(endpoints).map(([name, endpoint]) => [
+        name,
+        httpControl(endpoint),
+      ]),
+    ) as Record<Name, Control>,
+  );
+}
+
+export function connectMocks<Name extends string>(
+  endpoints: Readonly<Record<Name, Control>>,
 ): Mocks<Name> {
   const owner = new AbortController();
   const clients = Object.create(null) as Record<string, MockClient>;
