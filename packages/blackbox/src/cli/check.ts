@@ -1,13 +1,16 @@
 import { Command, Flags } from '@oclif/core';
 import { folder, inputs, InputProblem, missing } from './check-input.js';
+import { declaredCapabilities, describeCapabilities } from './declared-capabilities.js';
 import { inspectInventory, type Report } from './inspection.js';
 import { projectFile } from './project-file.js';
 
 type Status = Report['status'];
-type Entry = Pick<Report, 'inventory' | 'status' | 'diagnostics'> & {
+type Inspection = Pick<Report, 'inventory' | 'status' | 'diagnostics'> & {
   entry: string;
   omittedDiagnostics: number;
 };
+type Entry = Inspection & { declaredCapabilities: ReturnType<typeof declaredCapabilities> };
+
 function result(
   status: Status,
   entries: Entry[],
@@ -34,7 +37,7 @@ function result(
 async function inspectEntry(
   entry: string,
   source: Awaited<ReturnType<typeof inputs>>,
-): Promise<Entry> {
+): Promise<Inspection> {
   if (!source.files.has(entry)) {
     return {
       entry,
@@ -86,7 +89,11 @@ async function check() {
     const source = await inputs();
     const entries: Entry[] = [];
     for (const key of source.keys) {
-      entries.push(await inspectEntry(key, source));
+      const inspection = await inspectEntry(key, source);
+      entries.push({
+        ...inspection,
+        declaredCapabilities: declaredCapabilities(source.entries[key], inspection.status),
+      });
     }
     const unmatched = [...source.files].filter((key) => !Object.hasOwn(source.entries, key)).length;
     const diagnostics = unmatched
@@ -144,6 +151,10 @@ function render(report: ReturnType<typeof result>) {
     if (item.omittedDiagnostics) {
       lines.push('  ' + String(item.omittedDiagnostics) + ' further diagnostic(s) omitted.');
     }
+    lines.push(describeCapabilities(item.declaredCapabilities));
+    if (item.status === 'valid') {
+      lines.push('  ' + item.declaredCapabilities.review);
+    }
   }
   for (const diagnostic of report.diagnostics) {
     lines.push('[' + diagnostic.code + '] ' + diagnostic.message);
@@ -156,7 +167,7 @@ export default class DiscoveryCheck extends Command {
   // resolver may echo them as part of an unknown command name.
   static override strict = false;
   static override description =
-    'Check declared catalog entries against .blackbox/discovery/<entry>.json from the project root. Static only. Exit 0 for valid, 1 for invalid input, 2 for blockers.';
+    'Check declared catalog entries against .blackbox/discovery/<entry>.json from the project root. Show declared capabilities without verifying activation, propagation or readiness. Static only. Exit 0 for valid, 1 for invalid input, 2 for blockers.';
   static override flags = {
     json: Flags.boolean({
       default: false,

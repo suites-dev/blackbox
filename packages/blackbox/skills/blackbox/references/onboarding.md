@@ -14,6 +14,14 @@ including for a workspace with existing tests or a partial setup. Reconcile
 existing work. Use the `catalog` skill for authorized topology edits. If either
 skill is missing, identify which work is blocked and continue safe inspection.
 
+For each included scope, explain how to reach the service, what a bounded
+readiness probe should establish beyond an HTTP status, and which participants
+need observable signals. Check installed runtime support before proposing
+activation. If an external dependency needs a substitute, identify the endpoint
+override or block that path before traffic. A driver is optional when an existing
+client suffices. Keep missing support, missing declarations and unverified
+runtime evidence distinct.
+
 Return the workspace coverage, per-scope inventories, catalog checks and unresolved
 prerequisites with next actions. Include an operational probe for each scope.
 Keep runtime unverified unless execution was separately authorized and witnessed.

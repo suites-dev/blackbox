@@ -56,6 +56,32 @@ fixtures, business actions and expected effects for a later accepted spec.
   integration is installed. Report missing support explicitly. Claims requiring
   observation need a fresh signal from the actual participant.
 
+## Decide what the first operational probe needs
+
+- **Entry and dependencies.** The catalog readiness path checks HTTP status at
+  startup. Plan a safe probe with a specific response and an independent witness
+  for each required dependency. For example, verify a schema read separately
+  from the API response. Keep the result unverified until observed.
+- **Client and driver.** Reuse a client that can issue the probe. If you need a
+  project driver to supply a mapped address or trace context, name its target and
+  carrier. An empty driver map is valid. A driver declaration cannot establish
+  that trace context reached the application.
+- **Observation.** Inspect each application runtime and its activation reference.
+  For Node, check installed help for `blackbox inst install --help` before
+  proposing the separate Node integration. Check other runtimes against their
+  own available adapters. A missing reference means undeclared. Report absent
+  support as a blocker for claims that require it. Never install automatically.
+- **External services.** Check which outbound connections the probe can trigger.
+  For a required substitute, verify the consuming participant, endpoint override
+  and isolated destination before any traffic. A mock declaration cannot prove
+  substitution. If the connection is inactive, cite why no mock is needed.
+
+Example handoff for a scope with a known HTTP path and no activation reference:
+“Catalog valid. Readiness unverified. The API needs a database read witness.
+Trace verification is blocked because the installed kit lacks the required
+runtime adapter. Review that integration before a live probe.” Only report
+missing support after checking the installed kit.
+
 ## Return deterministic feedback
 
 Run [static preflight](../skills/preflight/SKILL.md). Check installed help before
@@ -84,6 +110,11 @@ an exit code. Report invalid input (exit 1) and blocked
 prerequisites (exit 2) separately for discovery commands. Exit 0 means static
 consistency only. The aggregate checks declared entries. Compare the coverage
 table against repository evidence independently to expose missing scopes.
+
+Read each entry's `declaredCapabilities` as catalog declarations only. The
+participant number in its review is one-based across all participant keys in
+sorted order. Resolve any diagnostics first. The counts alone cannot determine
+what a probe needs or whether a declared capability works.
 
 Return checked paths, command exits, diagnostics and the smallest next action
 per gap. Report unresolved prerequisites as blocked, skipped checks as unverified

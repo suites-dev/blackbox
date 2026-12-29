@@ -113,6 +113,14 @@ Missing or unmatched inventories block the aggregate check. Validate existing
 custom paths separately. A successful check covers declared entries only. Compare
 the catalog with workspace evidence before claiming repository coverage.
 
+Each entry in the aggregate result includes `declaredCapabilities`. It counts
+activation references on entrypoint and application participants, project
+drivers, drivers declaring W3C trace context, and mock declarations. The catalog
+startup check covers HTTP status. Resolve diagnostics before following the
+entry's review suggestion. A missing declaration leaves support unknown.
+Installed adapters, trace delivery, safe substitution and meaningful readiness
+need separate checks.
+
 ## Composition and public exports
 
 `package.json` installs the core dependencies. The `blackboxModule` ESM export
