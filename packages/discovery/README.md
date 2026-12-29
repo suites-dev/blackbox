@@ -39,6 +39,46 @@ The [main distribution](../blackbox/README.md#discover-infrastructure-before-run
 contributes `blackbox discovery validate` and catalog comparison to the CLI.
 Standalone Discovery provides the skill and validators without requiring Catalog.
 
+## Check the declared catalog
+
+From the project root, run `blackbox discovery check --json` with the main
+distribution and CLI installed. Omit `--json` for a short human report.
+Only this command pairs each entry in `blackbox.config.yaml` with
+`.blackbox/discovery/<entry>.json`. For example, `checkout` maps to
+`.blackbox/discovery/checkout.json`. The command reads files without moving
+them. Existing paths still work with `blackbox discovery validate FILE --entry NAME`.
+
+| Exit | Status    | Meaning                                                                                                              |
+| ---- | --------- | -------------------------------------------------------------------------------------------------------------------- |
+| 0    | `valid`   | Every declared entry passes its static comparison and no extra inventory remains.                                    |
+| 1    | `invalid` | Correct invalid arguments, malformed inputs, unsafe paths or exceeded limits first.                                  |
+| 2    | `blocked` | Resolve a missing catalog, missing or extra inventory, unmet prerequisite, missing Compose file or service mismatch. |
+
+Entries appear in sorted key order with at most six diagnostics each.
+Check `omittedDiagnostics` and rerun the explicit validator for details.
+`unmatchedInventoryCount` counts extra JSON files without printing their
+names or reading their contents. A null count means pairing could not run.
+Only use public identifiers in the catalog. The command prints safe entry
+keys and document digests. A digest establishes byte identity only.
+
+Use 1–64 entries, at most 64 Compose files per entry and no more than 256
+direct children under the discovery directory. Keep the catalog and each
+inventory within 1 MiB. Symlinks and special files are invalid. Match spelling
+and case exactly, with a lowercase `.json` suffix. Keys start with an ASCII
+letter or digit, use only letters, digits, dots, underscores and hyphens and
+fit in 128 characters. Avoid trailing dots, device names and case collisions.
+
+Earlier audits can occupy nested directories. The check reports
+`nested-directory` and continues checking direct inventory files without
+descending. This blocks exit 0. Preserve the audits in place and recheck
+in a separate working copy containing only top-level inventory files in
+`.blackbox/discovery/`.
+
+The scope is `declared-catalog`. Both `repositoryCoverageVerified` and
+`runtimeVerified` are always false. Review sources independently for missing
+systems, unsupported paths, evidence accuracy and actual activation. The
+command never renders Compose, starts services or verifies health.
+
 ## Public ESM exports
 
 | Export                                                     | Contract                                                   |

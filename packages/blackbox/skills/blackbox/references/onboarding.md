@@ -1,10 +1,31 @@
 # Set up Blackbox for a repo
 
-Use this route when the user asks to set Blackbox up for a repository, not for a direct catalog or Capsule request.
-It reuses the `discovery`, `catalog` and `capsule` skills; read them for procedure. Check that each is available
-first, and report a missing one as a blocker.
+Choose by intent. Preserve any explicit scope or execution limit.
 
-## Done means
+- No behavior specified, including “Use Blackbox to discover and prepare this
+  repository for testing.” Follow [repository preparation](#repository-preparation).
+- The user names a behavior or points to a spec to verify. Follow
+  [behavior verification](#behavior-verification).
+
+## Repository preparation
+
+Start with the installed `discovery` skill's repository preparation procedure,
+including for a workspace with existing tests or a partial setup. Reconcile
+existing work. Use the `catalog` skill for authorized topology edits. If either
+skill is missing, identify which work is blocked and continue safe inspection.
+
+Return the workspace coverage, per-scope inventories, catalog checks and unresolved
+prerequisites with next actions. Include an operational probe for each scope.
+Keep runtime unverified unless execution was separately authorized and witnessed.
+A missing Capsule integration blocks live checks only. Stop here. Do not pick a
+sample test, invent a business expectation or require one to prepare the repository.
+
+## Behavior verification
+
+Use the `discovery`, `catalog` and `capsule` skills for this route. Check availability
+and permissions before each stage. Report missing prerequisites explicitly.
+
+### Done means
 
 All of these, each with its own evidence:
 
@@ -29,10 +50,10 @@ docker network ls --filter "label=com.docker.compose.project=<project>" --format
 docker volume ls -q --filter "label=com.docker.compose.project=<project>"
 ```
 
-## Path
+### Path
 
-1. **Understand how the system runs.** Follow discovery's initial setup: inventory, Compose files, Dockerfiles,
-   readiness, state and reset. Do not run package scripts to find out.
+1. **Understand how the system runs.** Follow discovery's initial setup or reconciliation.
+   Inspect Compose files, Dockerfiles, readiness, state and reset. Do not run package scripts to find out.
 2. **Choose a small boundary.** The smallest system or subsystem that contains one accepted behavior.
 3. **Write `blackbox.config.yaml`** at the repo root, with ordered, project-relative Compose files. Reference the project's existing Compose files in place (moving one can
    change its relative build, bind-mount and `env_file` paths); use `.blackbox/catalog/` only for files you create. Use the
@@ -47,7 +68,7 @@ docker volume ls -q --filter "label=com.docker.compose.project=<project>"
    runs is `provisional` and does not draw the final evidence: `down` drains the collector, and only the report
    after `down` can be `complete`. Judge absence and exact-count expectations only from that one.
 
-## Specification source
+### Specification source
 
 Use an accepted spec if there is one (an existing test, issue or document the user names). Never change the spec to
 fit what the implementation does. If none exists, say the expectation is unspecified and ask; a recorded observation
@@ -58,7 +79,7 @@ Not available on this release, so do not invent commands: Features and Spec Kit 
 `test.system`) exists as a package, but it is not needed for the first verification; use the discovery
 Playwright reference only if the user asks for a test.
 
-## When it fails
+### When it fails
 
 Read the structured result (`--json`; `capsule show`), fix the setup, retry with a new capsule. Seen in a dry run:
 
@@ -74,7 +95,7 @@ Read the structured result (`--json`; `capsule show`), fix the setup, retry with
 If a dependency, env var, credential, image or capability is missing, stop and report a blocker. Never broaden the
 spec, drop a required boundary or weaken a claim to get a pass. Do not repeat a non-idempotent stimulus.
 
-## Secrets and boundaries
+### Secrets and boundaries
 
 - The catalog schema has no secret-reference field. Keep values out of `blackbox.config.yaml` and out of committed
   Compose files: reference them as `${NAME}` (without a committed default) and supply them from the host
@@ -85,7 +106,7 @@ spec, drop a required boundary or weaken a claim to get a pass. Do not repeat a 
 - A project Compose file whose app needs credentialed sidecars has no supported path yet (#141).
 - Never use `--raw-output`.
 
-## What the result can claim
+### What the result can claim
 
 An uninstrumented service still gets `complete`, with no spans: `complete` means the collector drained, not full
 instrumentation coverage (#143). Say that the action ran and the response was as expected; do not say what else

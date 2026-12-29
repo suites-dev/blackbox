@@ -51,9 +51,12 @@ These are independent, optional integrations, not a mandatory sequence. Route a
 direct Catalog or Capsule request directly when its prerequisites are satisfied;
 do not require Discovery for either. Discovery owns its own subsequent routing.
 
-For "set up Blackbox for this repo", follow [onboarding](references/onboarding.md): it takes
-a repo with no config to one real verification against a running system, using these
-skills in order. Config or package installation alone is not done.
+For discovery, preparation or setup, follow [onboarding](references/onboarding.md).
+Without a user-specified behavior, start with repository preparation. Map supported
+systems and subsystems before choosing what to provision. An existing test or
+default catalog entry does not narrow the request. With an accepted behavior,
+follow the behavior verification route for that scope.
+
 For another contributed skill, use its available description and instructions when
 they match the request. Never route back to `blackbox` as its own specialist.
 

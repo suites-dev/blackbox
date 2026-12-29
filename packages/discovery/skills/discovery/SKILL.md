@@ -1,6 +1,6 @@
 ---
 name: discovery
-description: Inspect an application's behavioral boundary, reconcile existing Blackbox setup, and route catalog authoring or live validation to available package skills.
+description: Discover and prepare a repository for testing, reconcile Blackbox setup, or select a boundary for a specified behavior.
 ---
 
 # Discovery
@@ -9,12 +9,13 @@ Start in the user's repository with [the operating contract](references/operatin
 and [package routing](references/package-routing.md). Inventory, boundary selection
 and an honest audit work without any optional feature package.
 
-For a project without tests or a request to map infrastructure, start with
-[static infrastructure discovery](references/infrastructure-inventory.md).
-Produce one evidence-backed JSON inventory per selected subsystem. Run
-`blackbox discovery validate .blackbox/discovery/inventory.json --json` from
-the project root. Add `--entry` only when comparing with a reviewed catalog
-entry. Stop at the static report unless the user separately authorizes live work.
+For preparation or setup without a user-specified behavior, follow
+[repository preparation](references/preparation.md) even when tests already
+exist. Inventory the requested workspace before narrowing to individual scopes.
+For a specific infrastructure question, use the same procedure within that scope.
+Use [static infrastructure discovery](references/infrastructure-inventory.md)
+and `blackbox discovery validate` for each inventory. Stop at static results
+unless the user separately authorizes live work.
 
 Choose [initial setup](skills/initial-setup/SKILL.md) when no setup exists,
 [reconcile](skills/reconcile/SKILL.md) for existing or partial assets, and
@@ -34,8 +35,9 @@ qualification are still in development.
    [I/O and environment](skills/io-environment/SKILL.md) as relevant. For an
    asynchronous boundary, preserve the distinctions in
    [trace continuity](references/trace-continuity.md).
-3. [Select the behavioral boundary](skills/boundary/SKILL.md). Delegate catalog
-   authoring to the available `catalog` skill, preserving that boundary.
+3. For an accepted behavior, [select the behavioral boundary](skills/boundary/SKILL.md).
+   For preparation, retain all supported scopes and record exclusions and unknowns.
+   Delegate authorized topology edits to the available `catalog` skill.
 4. [Run static preflight](skills/preflight/SKILL.md). For authorized live work,
    delegate the accepted procedure to the available `capsule` skill. It owns
    acquisition, command execution, async completion, observation and cleanup.
