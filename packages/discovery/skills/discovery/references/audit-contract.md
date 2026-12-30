@@ -34,4 +34,8 @@ proves live behavior. Report the validator result and review evidence separately
 
 Keep examples (including their example provenance) separate from live results.
 Retain screened audit artifacts under a project-owned output directory such as
-`.blackbox/discovery/<audit-id>/`, preserving earlier attempts.
+`.blackbox/audits/<audit-id>/`, preserving earlier attempts. Keep new audits outside
+`.blackbox/discovery/` so inventory pairing does not encounter unrelated files or
+subdirectories. The aggregate check reports older nested directories without
+descending into them. Preserve those files and use individual inventory checks
+when needed.

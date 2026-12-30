@@ -16,8 +16,10 @@ Read the available `catalog` skill via [package routing](../../references/packag
 2. Resolve installed capabilities. Compare the actual references against current
    source/build/startup facts. Classify differences as unchanged, additive,
    conflicting, missing, unsupported or stale in the audit's evidence and actions.
-3. Reuse valid catalog entries. Inspect only changed paths and dependency closure
-   where possible, but do not reuse a previous run as current runtime evidence.
+3. Reuse valid catalog entries. For [repository preparation](../../references/preparation.md),
+   check the workspace for missing systems and subsystems too. For a specific
+   behavior, focus on affected paths and prerequisites. Prior runs cannot establish
+   current runtime state.
 4. Describe a reviewable edit plan. Recheck input digests immediately before
    writing; changed inputs invalidate the plan. Preserve ordered overrides and
    project-owned configuration instead of regenerating the entire catalog.

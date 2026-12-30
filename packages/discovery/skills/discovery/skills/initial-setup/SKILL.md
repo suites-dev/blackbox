@@ -19,9 +19,11 @@ Use only after the router finds no existing or partial setup. Read
    prerequisite. Do not silently download a moving package or infer an installer.
 4. Route through dependency, CI/IaC and I/O inspection. Ask for a specific missing
    repository only when evidence points to it and the user approves the scope.
-5. Define accepted entry, terminal predicate, initial state and observation needs.
-   An unspecified behavior permits inventory, not an invented success claim.
-6. Propose a small boundary and the scoped catalog/driver/activation edits. Apply them when the task authorizes those writes; otherwise request that scope. Follow the available `catalog` skill via [package routing](../../references/package-routing.md).
+5. Without an accepted behavior, follow [repository preparation](../../references/preparation.md)
+   across the requested scope. Otherwise define the accepted entry, terminal
+   predicate, initial state and observation needs for a small behavioral boundary.
+6. Propose scoped catalog, driver and activation edits. Apply only authorized
+   writes. Follow the available `catalog` skill via [package routing](../../references/package-routing.md).
 7. Validate static setup before asking a Capsule to exercise the behavior. A live
    probe must include cleanup, even on failure.
 

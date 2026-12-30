@@ -6,7 +6,8 @@ evidence and writes the inventory. The CLI checks that document.
 
 ## Pick a scope
 
-Choose one observable outcome, such as a checkout process answering its own
+For [repository preparation](preparation.md), map the workspace first. For
+each scope, choose an operational check such as a process answering its own
 health endpoint. Distinguish startup dependencies from dependencies first needed
 for an order. Record separate inventories for different scopes. If the request
 spans two repositories, pin each checkout independently and connect their nodes
@@ -19,7 +20,8 @@ or apply infrastructure during this pass.
 Read the [v1 schema](../schemas/infrastructure.v1.json) and
 [partial example](../examples/infrastructure.v1.json). Use stable IDs in each
 map. Write strict UTF-8 JSON at an approved project-relative path such as
-`.blackbox/discovery/inventory.json`. Preserve existing work.
+`.blackbox/discovery/inventory.json` for an individual check. For catalog-wide
+preparation use `.blackbox/discovery/<entry>.json` per entry. Preserve existing work.
 
 1. Pin each repository by owner, name and full commit. Trace manifests and
    lockfiles, build contexts, startup commands, migration jobs, readiness

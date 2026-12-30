@@ -69,6 +69,16 @@ unmodified copies; locally edited copies are preserved as conflicts. See
 
 ## Discover infrastructure before running services
 
+With the Blackbox, Discovery and Catalog skills available, try this request.
+
+> Use Blackbox to discover and prepare this repository for testing.
+
+Expect a [coverage summary and per-scope checks](../discovery/skills/discovery/references/preparation.md)
+even if the repository already has tests. Preparation can identify missing
+inputs and propose operational probes without executing a business scenario.
+For [behavior verification](skills/blackbox/references/onboarding.md#behavior-verification),
+specify the expected behavior and authorize the relevant live work.
+
 Install the Discovery skill as shown above. From the project root, try its
 [example](../discovery/skills/discovery/examples/infrastructure.v1.json).
 
@@ -90,6 +100,26 @@ blackbox discovery validate .blackbox/discovery/inventory.json --entry checkout 
 The comparison checks service names in both directions and the existence of
 the ordered Compose files. Exit 0 means static validation passed, 1 means input
 or usage is invalid, and 2 indicates blockers. Runtime remains unverified.
+
+For a catalog-wide check, save one inventory per declared entry as
+`.blackbox/discovery/<entry>.json` using the exact entry key. Run both checks.
+
+```sh
+blackbox catalog validate --json
+blackbox discovery check --json
+```
+
+Missing or unmatched inventories block the aggregate check. Validate existing
+custom paths separately. A successful check covers declared entries only. Compare
+the catalog with workspace evidence before claiming repository coverage.
+
+Each entry in the aggregate result includes `declaredCapabilities`. It counts
+activation references on entrypoint and application participants, project
+drivers, drivers declaring W3C trace context, and mock declarations. The catalog
+startup check covers HTTP status. Resolve diagnostics before following the
+entry's review suggestion. A missing declaration leaves support unknown.
+Installed adapters, trace delivery, safe substitution and meaningful readiness
+need separate checks.
 
 ## Composition and public exports
 
