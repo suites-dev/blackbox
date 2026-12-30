@@ -69,7 +69,7 @@
     "@oclif/core": "^5.1.0",
     "@suites/blackbox-cli-contract": "workspace:*",
     "@suites/blackbox-telemetry": "workspace:*",
-    "ajv": "8.20.0"
+    "ajv": "8.21.0"
   },
   "devDependencies": {
     "@types/node": "catalog:",

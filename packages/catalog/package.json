@@ -78,7 +78,7 @@
     "@suites/blackbox-cli-contract": "workspace:*",
     "@suites/blackbox-skills": "workspace:*",
     "@suites/blackbox-telemetry": "workspace:*",
-    "ajv": "8.20.0",
+    "ajv": "8.21.0",
     "yaml": "2.9.1"
   },
   "devDependencies": {
