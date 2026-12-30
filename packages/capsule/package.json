@@ -90,7 +90,7 @@
     "@suites/blackbox-sandbox": "workspace:*",
     "@suites/blackbox-skills": "workspace:*",
     "@suites/blackbox-telemetry": "workspace:*",
-    "ajv": "8.20.0",
+    "ajv": "8.21.0",
     "string-width": "8.3.0"
   },
   "devDependencies": {
